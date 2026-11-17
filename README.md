@@ -45,6 +45,14 @@ The studio also photographs props and clothes. Each one gets a single cut out pi
 - **Props** are any object model, game props or your own. List them in `config.lua` under `Props`, or add one by its model name on the Props page.
 - **Clothes** are worn by the freemode ped of each gender in a plain base outfit. Pick a gender and a category on the Clothes page, the drawables are read in game. Photograph a range, with or without every texture.
 
+### Icons and light
+
+- **Icon** in the Photo layer makes the square picture that inventories and clothing menus use. The prop or the piece sits in the middle with the same room on every side, the background is see-through and the picture is saved without loss, 512 or 1024 pixels wide.
+- **Studio lights** in the Light layer put soft white lights around the subject, sized to it. They are on for props and clothes and off for vehicles until you turn them up.
+- **Sharpness** and **Smooth edges** in the Photo layer keep small pictures crisp and their outline clean. Props and clothes start with some sharpness, vehicles with none.
+
+Glass stays see-through and no colour of a prop or a piece is lost, because the picture is cut out from two backdrops and not from one key colour.
+
 Pictures are saved in the `evolent_studio_images` table. Props are named by their model, clothes by gender, category, drawable and texture:
 
 | Name | What it is |
