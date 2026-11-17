@@ -58,7 +58,7 @@
 <div class="tiles">
   {#each PRESETS as [key, label, look] (key)}
     <button type="button" class="tile" class:on={presetOn(look)} onclick={() => usePreset(look)}>
-      <span class="thumb" class:checker={look.bg === 'none'} style:background={css(look) || undefined}><Icon name="car" /></span>
+      <span class="thumb" class:checker={look.bg === 'none'} style:background={css(look) || undefined}><Icon name={studio.icon} /></span>
       <span class="tname">{label}</span>
     </button>
   {/each}
@@ -121,7 +121,7 @@
     {/each}
   </div>
   <div class="sliders">
-    <Range label="Blur behind the car" value={settings.blur} min={0} max={100} text={settings.blur ? `${settings.blur}%` : 'Off'} onchange={(blur) => studio.change({ blur }, true)} />
+    <Range label="Blur behind the {studio.word}" value={settings.blur} min={0} max={100} text={settings.blur ? `${settings.blur}%` : 'Off'} onchange={(blur) => studio.change({ blur }, true)} />
   </div>
   <span class="plab">Colour filter</span>
   <div class="opts three">

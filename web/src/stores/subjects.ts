@@ -25,6 +25,8 @@ export const CATEGORIES: Category[] = [
 ];
 export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop'];
 export const KIND_NAMES: Record<SubjectKind, string> = { vehicle: 'Car', prop: 'Prop', clothing: 'Clothes' };
+export const KIND_WORDS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'prop', clothing: 'piece' };
+export const KIND_ICONS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'box', clothing: 'shirt' };
 
 export const keyOf = (kind: SubjectKind, name: string) => (kind === 'vehicle' ? name : `${kind}:${name}`);
 

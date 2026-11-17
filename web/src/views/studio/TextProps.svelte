@@ -8,6 +8,11 @@
 
   let { index }: { index: number } = $props();
   const text = $derived(studio.settings.texts[index]);
+  const CHIPS = {
+    vehicle: [['Car name', '{name}'], ['Spawn code', '{model}']],
+    prop: [['Model name', '{model}']],
+    clothing: [['Piece name', '{name}'], ['File name', '{model}']],
+  };
 </script>
 
 {#if text}
@@ -16,8 +21,9 @@
   </div>
   <div class="chiprow">
     <span>Add</span>
-    <button type="button" class="chipbtn" onclick={() => studio.editText(index, { t: `${text.t}{name}` })}>Car name</button>
-    <button type="button" class="chipbtn" onclick={() => studio.editText(index, { t: `${text.t}{model}` })}>Spawn code</button>
+    {#each CHIPS[studio.kind] as [label, tag] (tag)}
+      <button type="button" class="chipbtn" onclick={() => studio.editText(index, { t: `${text.t}${tag}` })}>{label}</button>
+    {/each}
   </div>
   <div class="seg wide">
     {#each WEIGHTS as weight (weight.value)}
@@ -41,7 +47,7 @@
     <div class="carrow">
       <span>Place</span>
       <div class="seg">
-        <button type="button" class:on={text.back} onclick={() => studio.editText(index, { back: true })}>Behind car</button>
+        <button type="button" class:on={text.back} onclick={() => studio.editText(index, { back: true })}>Behind {studio.word}</button>
         <button type="button" class:on={!text.back} onclick={() => studio.editText(index, { back: false })}>In front</button>
       </div>
     </div>

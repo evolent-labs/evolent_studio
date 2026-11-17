@@ -17,7 +17,7 @@
   {/each}
 </div>
 <div class="sliders">
-  <Range label="Around the car" value={Math.round(settings.rot)} min={-180} max={180} text="{Math.round(settings.rot)}°" onchange={(rot) => studio.change({ rot })} />
+  <Range label="Around the {studio.word}" value={Math.round(settings.rot)} min={-180} max={180} text="{Math.round(settings.rot)}°" onchange={(rot) => studio.change({ rot })} />
   <Range label="Height" value={Math.round(settings.height)} min={-10} max={45} text="{Math.round(settings.height)}°" onchange={(height) => studio.change({ height })} />
   <Range label="Distance" value={distance} min={minDistance} max={250} text="{distance}%" onchange={(distance) => studio.change({ distance }, true)} />
   <Range label="Lens" value={settings.fov} min={20} max={80} text={settings.fov < 34 ? 'Long' : settings.fov > 55 ? 'Wide' : 'Normal'} onchange={(fov) => studio.change({ fov }, true)} />

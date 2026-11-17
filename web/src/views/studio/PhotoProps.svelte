@@ -3,11 +3,18 @@
   import { shot, studio } from '../../stores';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
-  import { CAR_SPOTS, OWN_SIDES, SHAPES, SIZES, signed, type Side } from './options';
+  import { shapeName } from '../../lib/look';
+  import { CAR_SPOTS, OWN_SIDES, SHAPES, SIZES, capital, signed, type Side } from './options';
 
   const settings = $derived(studio.settings);
   const real = $derived(settings.place !== 'green');
   const isVehicle = $derived(studio.kind === 'vehicle');
+  const word = $derived(studio.word);
+  const SHARES = {
+    vehicle: 'Every vehicle takes the same share of the photo, a boat or a bus no more than a car.',
+    prop: 'Every prop takes the same share of the photo, a big one no more than a small one.',
+    clothing: 'Every piece takes the same share of the photo.',
+  };
   const sharpness = $derived(isVehicle ? settings.sharp : settings.itemSharp);
 
   const pixels = (value: number) => Math.max(128, Math.min(2048, Math.round(value)));
@@ -68,9 +75,9 @@
   {#each SHAPES as shape (shape.value)}
     <button type="button" class="shape" class:on={settings.frame === shape.value} disabled={real} onclick={() => studio.setFrame(shape.value)}>
       <span class="sbox">
-        {#if shape.w}<i style="width:{shape.w >= shape.h ? 30 : (30 * shape.w) / shape.h}px;height:{shape.w >= shape.h ? (30 * shape.h) / shape.w : 30}px"></i>{:else}<i class="fit"><Icon name="car" /></i>{/if}
+        {#if shape.w}<i style="width:{shape.w >= shape.h ? 30 : (30 * shape.w) / shape.h}px;height:{shape.w >= shape.h ? (30 * shape.h) / shape.w : 30}px"></i>{:else}<i class="fit"><Icon name={studio.icon} /></i>{/if}
       </span>
-      <span class="tname">{shape.label}</span>
+      <span class="tname">{shapeName(shape.value, word)}</span>
     </button>
   {/each}
   <button type="button" class="shape own" class:on={settings.frame === 'custom'} disabled={real} onclick={() => studio.setFrame('custom')}>
@@ -93,15 +100,15 @@
       </div>
     {/each}
   </div>
-  <p class="quiet">Type a size or drag the word Width or Height sideways, with Shift for bigger steps. From 128 to 2048 pixels each way. Much bigger than the car is on your screen and it gets soft.</p>
+  <p class="quiet">Type a size or drag the word Width or Height sideways, with Shift for bigger steps. From 128 to 2048 pixels each way. Much bigger than the {word} is on your screen and it gets soft.</p>
 {/if}
 {#if real}<p class="quiet">A photo in a real place is the whole screen, as you see it.</p>{/if}
 {#if !real}
   <div class="sliders">
-    <Range label="Car size" value={settings.carSize} min={40} max={settings.frame === 'fit' ? 100 : 150} text="{settings.carSize}%" onchange={(carSize) => studio.change({ carSize }, true)} />
+    <Range label="{capital(word)} size" value={settings.carSize} min={40} max={settings.frame === 'fit' ? 100 : 150} text="{settings.carSize}%" onchange={(carSize) => studio.change({ carSize }, true)} />
   </div>
   {#if settings.frame !== 'fit'}
-    <span class="plab">Car in the photo</span>
+    <span class="plab">{capital(word)} in the photo</span>
     <div class="opts three">
       {#each CAR_SPOTS as spot (spot.value)}
         <button type="button" class="opt" class:on={settings.carY === spot.value && !settings.carDY} onclick={() => studio.change({ carY: spot.value, carDY: 0 }, true)}>{spot.label}</button>
@@ -112,11 +119,11 @@
       <Range label="Move up or down" value={settings.carDY} min={-60} max={60} text={settings.carDY ? signed(Math.round(settings.carDY), '%') : 'In place'} onchange={(carDY) => studio.change({ carDY }, true)} />
     </div>
     {#if settings.carDX || settings.carDY}
-      <button type="button" class="ladd" onclick={() => studio.change({ carDX: 0, carDY: 0 }, true)}><Icon name="retake" />Car back to the centre</button>
+      <button type="button" class="ladd" onclick={() => studio.change({ carDX: 0, carDY: 0 }, true)}><Icon name="retake" />{capital(word)} back to the centre</button>
     {/if}
-    <p class="quiet">Or drag the car with the right mouse button. It can stick out of the photo, and it catches the centre line when it comes near.</p>
+    <p class="quiet">Or drag the {word} with the right mouse button. It can stick out of the photo, and it catches the centre line when it comes near.</p>
   {/if}
-  <p class="quiet">Or scroll the mouse wheel on the photo. Every vehicle takes the same share of the photo, a boat or a bus no more than a car.</p>
+  <p class="quiet">Or scroll the mouse wheel on the photo. {SHARES[studio.kind]}</p>
 {/if}
 {#if real || settings.frame !== 'custom'}
   <span class="plab">Picture size</span>

@@ -144,6 +144,8 @@ export const SHAPE_NAMES: Record<string, string> = {
   custom: 'Your own',
 };
 
+export const shapeName = (frame: string, word: string) => (frame === 'fit' ? `Fits the ${word}` : SHAPE_NAMES[frame] || frame);
+
 export const sizeText = (look: Look, width: number) => (look.frame === 'custom' ? `${look.frameW} × ${look.frameH} px` : `${width} px`);
 
 const USUAL = 3;

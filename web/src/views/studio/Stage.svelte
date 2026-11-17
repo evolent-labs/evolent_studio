@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../styles/studio.css';
   import { studio, ANGLES } from '../../stores';
-  import { onScreen, preview, type Rect, SHAPE_NAMES, sizeText } from '../../lib/look';
+  import { onScreen, preview, type Rect, shapeName, sizeText } from '../../lib/look';
 
   let { zoom, left, right }: { zoom: number; left: number; right: number } = $props();
   const settings = $derived(studio.settings);
@@ -90,7 +90,7 @@
 {#if frame}
   <div class="photoedge" class:sel={studio.layer === 'photo'} style="left:{frame.x}px;top:{frame.y}px;width:{frame.w}px;height:{frame.h}px">
     <button type="button" class="photolabel" onclick={() => (studio.layer = 'photo')}>
-      <span>{SHAPE_NAMES[settings.frame] || settings.frame}</span><span>{sizeText(settings, settings.width)}</span>
+      <span>{shapeName(settings.frame, studio.word)}</span><span>{sizeText(settings, settings.width)}</span>
     </button>
   </div>
 {/if}

@@ -6,6 +6,7 @@ export type Side = 'frameW' | 'frameH';
 export type Switch = 'lights' | 'roof' | 'windows' | 'cabin';
 
 export const signed = (value: number, unit: string) => `${value > 0 ? '+' : ''}${value}${unit}`;
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const SHAPES: (Option<Look['frame']> & { w: number; h: number })[] = [
   { value: 'fit', label: 'Fits the car', w: 0, h: 0 },

@@ -4,7 +4,7 @@ import { angleOf, DEFAULTS, settingsOf } from './defaults';
 import type { OpenMessage } from './protocol';
 import { queue } from './queue.svelte';
 import { shot } from './shot.svelte';
-import { keyOf } from './subjects';
+import { keyOf, KIND_ICONS, KIND_WORDS } from './subjects';
 import type { CameraPreset, Layer, Settings, SubjectKind } from './types';
 
 class Studio {
@@ -22,6 +22,8 @@ class Studio {
   kind = $state<SubjectKind>('vehicle');
   name = $state('');
   key = $derived(keyOf(this.kind, this.name || this.model));
+  word = $derived(KIND_WORDS[this.kind]);
+  icon = $derived(KIND_ICONS[this.kind]);
   isAircraft = $state(false);
   face = $state(0);
   carError = $state('');

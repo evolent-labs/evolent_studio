@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../styles/studio.css';
   import { session, shot, studio, library, nameOf, KIND_NAMES, type Layer } from '../../stores';
-  import { PRESETS, SHAPE_NAMES, sizeText, type Look } from '../../lib/look';
+  import { PRESETS, shapeName, sizeText, type Look } from '../../lib/look';
   import Icon from '../components/Icon.svelte';
   import LayerProps from './LayerProps.svelte';
 
@@ -25,12 +25,11 @@
     image: 'Picture',
   } as const;
   const SKIES = { sun: 'Sunny', soft: 'Soft', cloudy: 'Cloudy' } as const;
-  const SUBJECT_ICONS = { vehicle: 'car', prop: 'box', clothing: 'shirt' } as const;
   const angleLabel = (angle: string) =>
     angle.replace('front34', 'Front ¾').replace('rear34', 'Rear ¾').replace(/^./, (first) => first.toUpperCase());
   const bgName = $derived(real ? 'Real place' : presetOf(settings) || KINDS[settings.bg]);
   const angleName = $derived(studio.angle ? angleLabel(studio.angle) : `${Math.round(settings.rot)}° around`);
-  const shapeName = $derived(SHAPE_NAMES[settings.frame] || settings.frame);
+  const frameName = $derived(shapeName(settings.frame, studio.word));
   const fileName = (src: string) =>
     src
       .replace(/^https?:\/\/[^/]+\//i, '')
@@ -57,7 +56,7 @@
   };
 
   const rows = $derived.by(() => {
-    const photoSub = real ? `${settings.width} px` : `${shapeName}, ${sizeText(settings, settings.width)}`;
+    const photoSub = real ? `${settings.width} px` : `${frameName}, ${sizeText(settings, settings.width)}`;
     const lightParts = [real ? '' : SKIES[settings.sky], settings.glow ? 'colour light' : ''];
     const list: Row[] = [
       { id: 'photo', icon: 'frame', name: 'Photo', sub: photoSub },
@@ -66,7 +65,7 @@
     ];
 
     if (!real) list.push(...items(false));
-    list.push({ id: 'car', icon: SUBJECT_ICONS[studio.kind], name: KIND_NAMES[studio.kind], sub: nameOf(studio.key) || 'Vehicle' });
+    list.push({ id: 'car', icon: studio.icon, name: KIND_NAMES[studio.kind], sub: nameOf(studio.key) || 'Vehicle' });
 
     if (!real) {
       const floorParts = [settings.shadow && 'Shadow', settings.reflect && 'Mirror'].filter(Boolean);

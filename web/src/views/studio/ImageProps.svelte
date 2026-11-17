@@ -19,7 +19,7 @@
     <div class="carrow">
       <span>Place</span>
       <div class="seg">
-        <button type="button" class:on={image.back} onclick={() => studio.editImage(index, { back: true })}>Behind car</button>
+        <button type="button" class:on={image.back} onclick={() => studio.editImage(index, { back: true })}>Behind {studio.word}</button>
         <button type="button" class:on={!image.back} onclick={() => studio.editImage(index, { back: false })}>In front</button>
       </div>
     </div>
