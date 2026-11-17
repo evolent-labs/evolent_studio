@@ -112,7 +112,7 @@
   </button>
 </div>
 {#if !real && settings.frame === 'icon'}
-  <p class="quiet">A square picture with the {word} in the middle and the same room on every side, as inventories and menus show it. One click also makes the background see-through, turns the floor, texts and pictures off, smooths the edges and saves without loss.</p>
+  <p class="quiet">A square picture for inventories and menus, with the {word} in the middle and the same room on every side. The click also makes the background see-through, turns the floor, texts and pictures off, smooths the edges and saves without loss.</p>
 {/if}
 {#if !real && settings.frame === 'custom'}
   <div class="sizerow">
@@ -152,11 +152,11 @@
     {/if}
     <p class="quiet">Or drag the {word} with the right mouse button. It can stick out of the photo, and it catches the centre line when it comes near.</p>
   {/if}
-  <p class="quiet">Or scroll the mouse wheel on the photo. {SHARES[studio.kind]}</p>
+  <p class="quiet">Or scroll the mouse wheel on the photo. {settings.frame === 'icon' ? `The ${word} keeps the same room on every side.` : SHARES[studio.kind]}</p>
 {/if}
 {#if real || settings.frame !== 'custom'}
   <span class="plab">Picture size</span>
-  <div class="opts">
+  <div class="opts" class:two={settings.frame === 'icon'}>
     {#each sizes as size (size.value)}
       <button type="button" class="opt sized" class:on={settings.width === size.value} onclick={() => pickWidth(size.value)}><b>{size.label}</b><span>{size.value} px</span></button>
     {/each}
@@ -188,7 +188,7 @@
       </div>
     {/if}
   </div>
-  <p class="quiet">Keeps every pixel as it was cut out, in a lossless WebP that is a few times bigger. A picture over the size limit is saved the usual way. Smooth edges takes the stair steps off the outline of pictures of 512 pixels and smaller, and glass stays see-through. {uploads.config.service === 'off' ? 'Turn on Save pictures in Settings to get .png or .webp files.' : ''}</p>
+  <p class="quiet">Without loss every pixel is kept in a lossless WebP that is a few times bigger, and a picture over the size limit is saved the usual way. Smooth edges takes the stair steps off the outline of pictures of 512 pixels and smaller, and glass stays see-through. {uploads.config.service === 'off' ? 'Turn on Save pictures in Settings to get .png or .webp files.' : ''}</p>
 {/if}
 <div class="sliders">
   <Range label="Sharpness" value={sharpness} min={0} max={100} text={sharpness ? `${sharpness}%` : 'Off'} onchange={setSharpness} />
