@@ -69,6 +69,7 @@ function camera.create(session)
 
     SetCamCoord(handle, centre.x, centre.y - 6.0, centre.z + 1.0)
     PointCamAtCoord(handle, centre.x, centre.y, centre.z)
+    SetCamMotionBlurStrength(handle, 0.0)
     RenderScriptCams(true, false, 0, true, true)
     session.camera.handle = handle
 

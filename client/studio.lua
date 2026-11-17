@@ -257,6 +257,7 @@ local function runFrameLoop(session)
 
         if session.isShooting then
             OverrideLodscaleThisFrame(SHOOTING_LOD_SCALE)
+            look.holdFilter(session)
         end
 
         look.holdClock(session)
@@ -362,6 +363,7 @@ net.on('open', function(data)
     end
 
     look.rememberWeather(session)
+    look.clearFilters()
     look.holdWorldSync(true)
     look.apply(session)
     camera.create(session)

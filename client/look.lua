@@ -134,7 +134,21 @@ local function applyMainModifier(session)
 
     if modifier then
         SetTimecycleModifierStrength(strength)
+    elseif GetTimecycleModifierIndex() ~= -1 then
+        ClearTimecycleModifier()
     end
+end
+
+---Takes off the screen filters other scripts left on, so nothing tints the photos.
+function look.clearFilters()
+    ClearTimecycleModifier()
+    ClearExtraTimecycleModifier()
+end
+
+---Keeps the screen filter of the settings on while a photo is taken, and any other one off.
+---@param session StudioSession
+function look.holdFilter(session)
+    applyMainModifier(session)
 end
 
 local function applyShine(session)
