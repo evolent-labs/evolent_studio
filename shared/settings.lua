@@ -180,6 +180,8 @@ function studioSettings.sanitize(input, fallback)
         glow = clamp(input.glow, 0, 100, 0),
         glowColour = util.hexColour(input.glowColour, '#ff2d55'),
         glowFrom = oneOf(input.glowFrom, studioSettings.GLOW_FROM, 'around'),
+        rig = clamp(input.rig, 0, 100, 0),
+        itemRig = clamp(input.itemRig, 0, 100, 60),
 
         width = studioSettings.WIDTHS[width] and width or fallback.width or 800,
         frame = oneOf(input.frame, studioSettings.FRAMES, 'fit'),

@@ -57,7 +57,8 @@
 
   const rows = $derived.by(() => {
     const photoSub = real ? `${settings.width} px` : `${frameName}, ${sizeText(settings, settings.width)}`;
-    const lightParts = [real ? '' : SKIES[settings.sky], settings.glow ? 'colour light' : ''];
+    const rig = studio.kind === 'vehicle' ? settings.rig : settings.itemRig;
+    const lightParts = [real ? '' : SKIES[settings.sky], rig ? 'studio lights' : '', settings.glow ? 'colour light' : ''];
     const list: Row[] = [
       { id: 'photo', icon: 'frame', name: 'Photo', sub: photoSub },
       { id: 'camera', icon: 'camera', name: 'Camera', sub: angleName },

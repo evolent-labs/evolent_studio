@@ -10,6 +10,11 @@
   const real = $derived(settings.place !== 'green');
   const isVehicle = $derived(studio.kind === 'vehicle');
   const word = $derived(studio.word);
+  const rig = $derived(isVehicle ? settings.rig : settings.itemRig);
+
+  function setRig(value: number) {
+    studio.change(isVehicle ? { rig: value } : { itemRig: value }, true);
+  }
 </script>
 
 {#if !real}
@@ -24,7 +29,12 @@
     <Range label="Sun position" value={settings.sun} min={6} max={20} text={settings.sun < 10 ? 'Morning' : settings.sun > 16 ? 'Evening' : 'Midday'} onchange={(sun) => studio.change({ sun }, true)} />
   </div>
 {/if}
-<span class="plab" class:lead={real}>Shine on the {word}</span>
+<span class="plab" class:lead={real}>Studio lights</span>
+<div class="sliders">
+  <Range label="Strength" value={rig} min={0} max={100} text={rig ? `${rig}%` : 'Off'} onchange={setRig} />
+</div>
+<p class="quiet">Soft white lights around the {word}: one beside the camera, a weaker one on the other side, one from behind and one from above. They turn with the camera and fit the size of the {word}. {isVehicle ? 'Vehicles keep their own strength, apart from props and clothes.' : 'Props and clothes keep their own strength, apart from vehicles.'}</p>
+<span class="plab">Shine on the {word}</span>
 <div class="sliders">
   <Range label="Reflections" value={settings.shine} min={0} max={100} text={settings.shine === 100 ? 'As in the game' : settings.shine ? `${settings.shine}%` : 'None'} onchange={(shine) => studio.change({ shine }, true)} />
   {#if !real}

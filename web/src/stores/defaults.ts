@@ -36,6 +36,8 @@ export const DEFAULTS: Settings = {
   glow: 0,
   glowColour: '#ff2d55',
   glowFrom: 'around',
+  rig: 0,
+  itemRig: 60,
   neon: 'off',
   neonColour: '#00bfff',
   tint: 'none',

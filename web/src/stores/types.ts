@@ -80,6 +80,8 @@ export type Settings = Look & {
   glow: number;
   glowColour: string;
   glowFrom: 'around' | 'left' | 'right' | 'behind' | 'above';
+  rig: number;
+  itemRig: number;
   neon: 'off' | 'on';
   neonColour: string;
   indicators: 'off' | 'left' | 'right' | 'both';

@@ -316,6 +316,7 @@ local function runFrameLoop(session)
             end
 
             look.drawGlow(session)
+            look.drawRig(session)
             look.updateDepthOfField(session)
         end
 

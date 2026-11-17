@@ -10,6 +10,9 @@ local RAIN_LEVEL = 0.6
 local GLOW_REACH = 0.75
 local GLOW_RANGE = 2.2
 local GLOW_LIFT = 0.8
+local RIG_REACH = 0.9
+local RIG_RANGE = 2.6
+local RIG_POWER = 8.0
 local DOF_NEAR_MARGIN = 3.0
 local DOF_FAR_MARGIN = 2.0
 local DOF_FAR_RANGE = 25.0
@@ -43,6 +46,12 @@ local OWN_MODIFIERS = {
         'reflection_hdr_mult',
     },
     [SUN_MODIFIER] = { 'light_dir_mult' },
+}
+local RIG_LIGHTS = {
+    key = { toCamera = 0.75, right = -0.65, up = 0.55, share = 1.0 },
+    fill = { toCamera = 0.6, right = 0.8, up = 0.1, share = 0.5 },
+    rim = { toCamera = -0.8, right = 0.5, up = 0.7, share = 0.7 },
+    top = { toCamera = 0.15, right = 0.0, up = 1.0, share = 0.6 },
 }
 local GLOW_SIDES = {
     around = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } },
@@ -230,13 +239,14 @@ function look.restore(session)
     look.holdWorldSync(false)
 end
 
-function look.drawGlow(session)
-    local settings, car = session.settings, session.car
-
-    if settings.glow <= 0 then
-        return
-    end
-
+---Where lights stand around the subject: its middle, its size and the level directions to the camera and to the right of it.
+---@param session StudioSession
+---@return vector3 middle
+---@return number size
+---@return vector3 toCamera
+---@return vector3 right
+local function lightFrame(session)
+    local car = session.car
     local low, high = car.low, car.high
 
     if not low then
@@ -249,7 +259,21 @@ function look.drawGlow(session)
         (low.y + high.y) / 2,
         (low.z + high.z) / 2
     )
-    local size = #(high - low)
+    local cameraAt = GetCamCoord(session.camera.handle)
+    local toCamera = vector3(cameraAt.x - middle.x, cameraAt.y - middle.y, 0.0)
+    toCamera = #toCamera > 0.01 and toCamera / #toCamera or vector3(0.0, -1.0, 0.0)
+
+    return middle, #(high - low), toCamera, vector3(-toCamera.y, toCamera.x, 0.0)
+end
+
+function look.drawGlow(session)
+    local settings = session.settings
+
+    if settings.glow <= 0 then
+        return
+    end
+
+    local middle, size, toCamera, right = lightFrame(session)
     local reach = size * GLOW_REACH
     local r, g, b = util.rgbOf(settings.glowColour)
     local range = reach * GLOW_RANGE
@@ -260,14 +284,41 @@ function look.drawGlow(session)
         return
     end
 
-    local cameraAt = GetCamCoord(session.camera.handle)
-    local toCamera = vector3(cameraAt.x - middle.x, cameraAt.y - middle.y, 0.0)
-    toCamera = #toCamera > 0.01 and toCamera / #toCamera or vector3(0.0, -1.0, 0.0)
-    local right = vector3(-toCamera.y, toCamera.x, 0.0)
-
     for _, side in ipairs(GLOW_SIDES[settings.glowFrom]) do
         local at = middle + right * (reach * side[1]) + toCamera * (reach * side[2])
         DrawLightWithRange(at.x, at.y, at.z + GLOW_LIFT, r, g, b, range, intensity)
+    end
+end
+
+---How strong the studio lights are for the subject in the studio: vehicles have their own strength, props and clothes theirs.
+---@param session StudioSession
+---@return number
+function look.rigStrength(session)
+    if session.car.kind == 'vehicle' then
+        return session.settings.rig
+    end
+
+    return session.settings.itemRig
+end
+
+---Draws the white studio lights around the subject: a key and a fill beside the camera, a rim behind and one above.
+---@param session StudioSession
+function look.drawRig(session)
+    local strength = look.rigStrength(session)
+
+    if strength <= 0 then
+        return
+    end
+
+    local middle, size, toCamera, right = lightFrame(session)
+    local reach = size * RIG_REACH
+    local range = reach * RIG_RANGE
+
+    for _, light in pairs(RIG_LIGHTS) do
+        local at = middle + toCamera * (reach * light.toCamera) + right * (reach * light.right)
+        local intensity = RIG_POWER * light.share * strength / 100
+
+        DrawLightWithRange(at.x, at.y, at.z + reach * light.up, 255, 255, 255, range, intensity)
     end
 end
 
