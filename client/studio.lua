@@ -53,8 +53,14 @@ local function newSession(data, ped)
         drag = nil,
         car = {
             entity = nil,
+            kind = nil,
+            name = nil,
             model = nil,
             hash = nil,
+            low = nil,
+            high = nil,
+            turn = 0.0,
+            spawnCount = 0,
             isAircraft = false,
             pose = nil,
             goal = nil,
@@ -278,7 +284,10 @@ local function runFrameLoop(session)
             session.camera.skipSmoothing = false
             camera.glide(session, smoothing)
             car.glide(session, smoothing)
-            SetVehicleSteeringAngle(vehicle, session.camera.view.steer + 0.0)
+
+            if car.isVehicle(session) then
+                SetVehicleSteeringAngle(vehicle, session.camera.view.steer + 0.0)
+            end
 
             local isDragging = session.drag ~= nil
 

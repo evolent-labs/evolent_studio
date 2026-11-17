@@ -237,7 +237,12 @@ function look.drawGlow(session)
         return
     end
 
-    local low, high = GetModelDimensions(car.hash)
+    local low, high = car.low, car.high
+
+    if not low then
+        low, high = GetModelDimensions(car.hash)
+    end
+
     local middle = GetOffsetFromEntityInWorldCoords(
         car.entity,
         (low.x + high.x) / 2,

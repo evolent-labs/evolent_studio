@@ -52,6 +52,12 @@ local function exists(vehicle)
     return vehicle ~= nil and DoesEntityExist(vehicle)
 end
 
+---@param session StudioSession
+---@return boolean
+function car.isVehicle(session)
+    return session.car.kind == 'vehicle'
+end
+
 local function locationBase(session)
     local settings = session.settings
     local places
@@ -302,6 +308,11 @@ function car.settle(session)
         return
     end
 
+    if not car.isVehicle(session) then
+        car.place(session, true)
+        return
+    end
+
     local isOnLocation = studioSettings.isOnLocation(settings)
 
     if isOnLocation and settings.ground == 'off' then
@@ -484,6 +495,11 @@ function car.applySettings(session)
         return
     end
 
+    if not car.isVehicle(session) then
+        car.place(session)
+        return
+    end
+
     local isOpen = openDoors(settings)
     local carKey = carKeyOf(settings, isOpen)
 
@@ -499,7 +515,7 @@ end
 function car.paintPreview(session)
     local vehicle = session.car.entity
 
-    if not exists(vehicle) or session.isShooting then
+    if not exists(vehicle) or session.isShooting or not car.isVehicle(session) then
         return
     end
 
@@ -524,6 +540,7 @@ function car.spawn(session, model)
     end
 
     local carState = session.car
+    carState.spawnCount += 1
 
     if exists(carState.entity) then
         DeleteEntity(carState.entity)
@@ -547,8 +564,13 @@ function car.spawn(session, model)
     SetVehicleExtraColours(vehicle, 0, wheelColour)
 
     carState.entity = vehicle
+    carState.kind = 'vehicle'
+    carState.name = model
     carState.model = model
     carState.hash = hash
+    carState.low = nil
+    carState.high = nil
+    carState.turn = 0.0
     carState.pose = nil
     carState.rest = nil
     carState.isSettling = false
@@ -566,6 +588,50 @@ function car.spawn(session, model)
     nui.send('model', { model = model, isAircraft = carState.isAircraft })
 
     return vehicle
+end
+
+---Starts a new spawn and returns its number, so a slow spawn can tell that another subject was picked meanwhile.
+---@param session StudioSession
+---@return integer
+function car.nextSpawn(session)
+    session.car.spawnCount += 1
+    return session.car.spawnCount
+end
+
+---@param session StudioSession
+---@param spawn integer
+---@return boolean
+function car.isCurrentSpawn(session, spawn)
+    return not state.isStale(session) and session.car.spawnCount == spawn
+end
+
+---Puts a prop or a person in the studio in place of the subject that is there.
+---@param session StudioSession
+---@param entity integer
+---@param subject { kind: string, name: string, hash: integer, low?: vector3, high?: vector3, turn?: number }
+function car.swap(session, entity, subject)
+    local carState = session.car
+
+    if exists(carState.entity) and carState.entity ~= entity then
+        DeleteEntity(carState.entity)
+    end
+
+    carState.entity = entity
+    carState.kind = subject.kind
+    carState.name = subject.name
+    carState.model = nil
+    carState.hash = subject.hash
+    carState.low = subject.low
+    carState.high = subject.high
+    carState.turn = subject.turn or 0.0
+    carState.pose = nil
+    carState.goal = nil
+    carState.rest = nil
+    carState.isSettling = false
+    carState.isAircraft = false
+    session.cache.carKey = nil
+
+    car.place(session, true)
 end
 
 function car.remove(session)

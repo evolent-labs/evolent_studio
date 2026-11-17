@@ -38,8 +38,20 @@ function camera.angleTo(from, to)
     return (to - from + 180.0) % 360.0 - 180.0
 end
 
+---The box the camera frames, in the subject's own coordinates: a body region for clothes, the model for the rest.
+---@param car table
+---@return vector3 low
+---@return vector3 high
+function camera.boxOf(car)
+    if car.low and car.high then
+        return car.low, car.high
+    end
+
+    return GetModelDimensions(car.hash)
+end
+
 local function modelMiddle(car)
-    local low, high = GetModelDimensions(car.hash)
+    local low, high = camera.boxOf(car)
 
     return GetOffsetFromEntityInWorldCoords(
         car.entity,
@@ -153,7 +165,7 @@ end
 ---@return number fov
 function camera.frame(session, smoothing)
     local car, view = session.car, session.camera.view
-    local low, high = GetModelDimensions(car.hash)
+    local low, high = camera.boxOf(car)
     local middle = modelMiddle(car)
     local fov = view.fov + 0.0
     local halfFov = math.rad(fov / 2)
@@ -163,7 +175,7 @@ function camera.frame(session, smoothing)
 
     local yaw, pitch = math.rad(view.rot), math.rad(view.height)
     local carHeading = car.pose?.h or car.goal?.h or GetEntityRotation(car.entity, 2).z
-    local heading = math.rad(carHeading - view.turned)
+    local heading = math.rad(carHeading - view.turned + (car.turn or 0.0))
     local localX = -math.sin(yaw) * math.cos(pitch)
     local localY = math.cos(yaw) * math.cos(pitch)
     local toCamera = vector3(
@@ -233,7 +245,7 @@ local function projectToScreen(point, basis)
 end
 
 local function projectModelBox(car, basis)
-    local low, high = GetModelDimensions(car.hash)
+    local low, high = camera.boxOf(car)
     local x0, y0, x1, y1 = 1.0, 1.0, 0.0, 0.0
 
     for _, x in ipairs({ low.x, high.x }) do
@@ -263,7 +275,12 @@ end
 
 local function projectFootprint(session, basis)
     local car = session.car
-    local low, high = GetModelDimensions(car.hash)
+
+    if car.kind == 'clothing' then
+        return nil
+    end
+
+    local low, high = camera.boxOf(car)
     local left, right = low.x * FOOT_WIDTH, high.x * FOOT_WIDTH
     local rear, front = low.y, high.y
     local corner = math.min(FOOT_CORNER_MAX, (right - left) * FOOT_CORNER_SHARE)
@@ -400,7 +417,7 @@ function camera.isOnCar(session, screenX, screenY)
         from.y + direction.y,
         from.z + direction.z
     ) - origin
-    local low, high = GetModelDimensions(car.hash)
+    local low, high = camera.boxOf(car)
     local enter, leave = -math.huge, math.huge
 
     for _, axis in ipairs({ 'x', 'y', 'z' }) do
