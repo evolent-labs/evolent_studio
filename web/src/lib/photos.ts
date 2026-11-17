@@ -330,6 +330,104 @@ function scaleIntoFrame(piece: HTMLCanvasElement, crop: Rect, { frame, scale, ou
   return out;
 }
 
+function spansOf(count: number, offset: number, scale: number) {
+  const cells = new Int32Array(count);
+  const shares = new Float64Array(count);
+
+  for (let n = 0; n < count; n++) {
+    const start = (offset + n) * scale;
+    cells[n] = Math.floor(start);
+    shares[n] = Math.min(scale, cells[n] + 1 - start);
+  }
+
+  return { cells, shares };
+}
+
+function averageIntoFrame(source: Uint8ClampedArray, crop: Rect, mask: Mask | null, { frame, scale, outW, outH }: Layout): Surface {
+  const sums = new Float32Array(outW * outH * 4);
+  const columns = spansOf(crop.w, crop.x - frame.x, scale);
+  const rows = spansOf(crop.h, crop.y - frame.y, scale);
+  const behind = mask ? mask.backdrop : [0, 0, 0];
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let alpha = 1;
+
+  const add = (column: number, row: number, weight: number) => {
+    if (weight <= 0 || column < 0 || row < 0 || column >= outW || row >= outH) return;
+
+    const o = (row * outW + column) * 4;
+    sums[o] += r * weight;
+    sums[o + 1] += g * weight;
+    sums[o + 2] += b * weight;
+    sums[o + 3] += alpha * weight;
+  };
+
+  for (let y = 0; y < crop.h; y++) {
+    const row = rows.cells[y];
+    const rowShare = rows.shares[y];
+    const rowRest = scale - rowShare;
+
+    for (let x = 0; x < crop.w; x++) {
+      if (mask) alpha = mask.alpha[(y + crop.y) * mask.width + x + crop.x];
+      if (alpha <= 0) continue;
+
+      const i = (y * crop.w + x) * 4;
+      const gap = 1 - alpha;
+      r = clamp(toLinear[source[i]] - gap * behind[0], 0, alpha);
+      g = clamp(toLinear[source[i + 1]] - gap * behind[1], 0, alpha);
+      b = clamp(toLinear[source[i + 2]] - gap * behind[2], 0, alpha);
+
+      const column = columns.cells[x];
+      const columnShare = columns.shares[x];
+      const columnRest = scale - columnShare;
+
+      add(column, row, columnShare * rowShare);
+      add(column + 1, row, columnRest * rowShare);
+      add(column, row + 1, columnShare * rowRest);
+      add(column + 1, row + 1, columnRest * rowRest);
+    }
+  }
+
+  const out = blank(outW, outH);
+  const image = out.context.createImageData(outW, outH);
+  const data = image.data;
+
+  for (let o = 0; o < sums.length; o += 4) {
+    const cover = sums[o + 3];
+    if (cover <= 0) continue;
+
+    data[o] = toSrgbFast(sums[o] / cover);
+    data[o + 1] = toSrgbFast(sums[o + 1] / cover);
+    data[o + 2] = toSrgbFast(sums[o + 2] / cover);
+    data[o + 3] = mask ? Math.round(Math.min(1, cover) * 255) : 255;
+  }
+
+  out.context.putImageData(image, 0, 0);
+
+  return out;
+}
+
+function cutOut(image: HTMLImageElement, mask: Mask, crop: Rect, layout: Layout): Surface {
+  if (layout.scale >= 1) return scaleIntoFrame(unmatte(image, mask, crop), crop, layout);
+
+  return averageIntoFrame(pixels(image, crop.x, crop.y, crop.w, crop.h).data.data, crop, mask, layout);
+}
+
+function scaleWhole(image: HTMLImageElement, maxWidth: number): Surface {
+  const scale = Math.min(1, (maxWidth || 640) / image.width);
+  const outW = Math.round(image.width * scale);
+  const outH = Math.round(image.height * scale);
+  const whole = { x: 0, y: 0, w: image.width, h: image.height };
+
+  if (scale < 1) return averageIntoFrame(pixels(image).data.data, whole, null, { frame: whole, scale, outW, outH });
+
+  const out = blank(outW, outH);
+  out.context.drawImage(image, 0, 0, outW, outH);
+
+  return out;
+}
+
 function lowestPixels(car: Uint8ClampedArray, outW: number, outH: number) {
   const bottoms = new Int32Array(outW).fill(-1);
 
@@ -494,7 +592,7 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
   const car = boxRect(box, width, height) ?? seen;
   const layout = layoutFor(car, look, maxWidth);
   const crop = cropAround(union(car, seen), width, height);
-  const cars = images.map((image) => scaleIntoFrame(unmatte(image, mask, crop), crop, layout));
+  const cars = images.map((image) => cutOut(image, mask, crop, layout));
 
   const result = {} as Layers;
   result.fix = fixOf(look);
@@ -511,20 +609,11 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
 async function keep(shots: Layers, maxWidth: number, model: string): Promise<Layers> {
   const look = lookOf(model)?.look;
   const images = await Promise.all(KEYS.map((key) => load(shots[key])));
-  const scale = Math.min(1, (maxWidth || 640) / images[0].width);
-  const outW = Math.round(images[0].width * scale);
-  const outH = Math.round(images[0].height * scale);
 
   const canvases = images.map((image) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = outW;
-    canvas.height = outH;
+    const { canvas, context } = scaleWhole(image, maxWidth);
 
-    const context = canvas.getContext('2d', { willReadFrequently: true })!;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, outW, outH);
-
-    return { canvas, context, data: context.getImageData(0, 0, outW, outH) };
+    return { canvas, context, data: context.getImageData(0, 0, canvas.width, canvas.height) };
   });
 
   const [black, body, second] = canvases.map((layer) => layer.data.data);
@@ -582,7 +671,7 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   const subject = boxRect(box, width, height) ?? seen;
   const layout = layoutFor(subject, look, maxWidth);
   const crop = cropAround(union(subject, seen), width, height);
-  const cutout = scaleIntoFrame(unmatte(image, mask, crop), crop, layout);
+  const cutout = cutOut(image, mask, crop, layout);
 
   if (!look || plain(look)) return finish(cutout, fix);
 
@@ -594,13 +683,8 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
 
 async function keepImage(shots: ImageShots, maxWidth: number, key: string) {
   const image = await load(shots.black);
-  const scale = Math.min(1, (maxWidth || 640) / image.width);
-  const out = blank(Math.round(image.width * scale), Math.round(image.height * scale));
 
-  out.context.imageSmoothingQuality = 'high';
-  out.context.drawImage(image, 0, 0, out.canvas.width, out.canvas.height);
-
-  return finish(out, fixOf(lookOf(key)?.look));
+  return finish(scaleWhole(image, maxWidth), fixOf(lookOf(key)?.look));
 }
 
 export async function convert(image: string, format: 'webp' | 'png') {
