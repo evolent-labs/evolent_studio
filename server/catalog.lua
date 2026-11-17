@@ -1,4 +1,6 @@
+local config = require 'config'
 local database = require 'server.database'
+local images = require 'server.images'
 local kvp = require 'server.kvp'
 local util = require 'shared.util'
 
@@ -186,6 +188,66 @@ function catalog.vehicleList()
     table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
 
     return list
+end
+
+local function imageEntry(id, row)
+    local entry = { id = id, name = id, status = row and 'ready' or 'missing' }
+
+    if row then
+        entry.updatedAt = row.updated_at
+        entry.url = row.url
+        entry.sizeKb = math.max(1, util.dataUrlKb(tonumber(row.size) or 0))
+    end
+
+    return entry
+end
+
+---The props of config.lua, the ones added in the menu and the ones photographed, and every photographed piece of clothing.
+---@return { props: table[], clothes: table[] }
+function catalog.imageLists()
+    local propRows = {}
+    local clothes = {}
+
+    for _, row in ipairs(images.rows()) do
+        if row.kind == 'prop' then
+            propRows[row.name] = row
+        elseif row.kind == 'clothing' then
+            clothes[#clothes + 1] = imageEntry(row.name, row)
+        end
+    end
+
+    local listed = {}
+    local props = {}
+
+    local function addProp(model, isAdded)
+        model = util.modelName(model)
+
+        if not util.isValidModel(model) or listed[model] then
+            return
+        end
+
+        local entry = imageEntry(model, propRows[model])
+        entry.added = isAdded or nil
+        listed[model] = true
+        props[#props + 1] = entry
+    end
+
+    for _, model in ipairs(config.Props or {}) do
+        addProp(model)
+    end
+
+    for model in pairs(kvp.load('props')) do
+        addProp(model, true)
+    end
+
+    for model in pairs(propRows) do
+        addProp(model)
+    end
+
+    table.sort(props, function(a, b) return a.id < b.id end)
+    table.sort(clothes, function(a, b) return a.id < b.id end)
+
+    return { props = props, clothes = clothes }
 end
 
 return catalog

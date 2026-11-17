@@ -29,4 +29,6 @@ files {
     'web/build/assets/*',
     'images/*',
     'photos/*',
+    'photos/props/*',
+    'photos/clothing/*',
 }

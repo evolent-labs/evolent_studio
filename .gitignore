@@ -4,3 +4,9 @@ images/*
 !images/README.txt
 photos/*
 !photos/readme.txt
+!photos/props/
+photos/props/*
+!photos/props/readme.txt
+!photos/clothing/
+photos/clothing/*
+!photos/clothing/readme.txt

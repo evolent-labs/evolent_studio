@@ -204,10 +204,14 @@ function SENDERS.discord(model, dataUrl, extension, webhook, done)
     end)
 end
 
-function SENDERS.folder(model, dataUrl, extension, _, done)
+function SENDERS.folder(model, dataUrl, extension, _, done, folder)
     local bytes = imageBytes(dataUrl)
     local resource = cache.resource
     local file = ('photos/%s.%s'):format(model, extension)
+
+    if folder then
+        file = ('photos/%s/%s.%s'):format(folder, model, extension)
+    end
 
     if util.isTrue(SaveResourceFile(resource, file, bytes, #bytes)) then
         done(('https://cfx-nui-%s/%s'):format(resource, file))
@@ -220,7 +224,8 @@ end
 ---@param model string
 ---@param dataUrl string
 ---@param done fun(url?: string, problem?: string)
-function uploads.send(model, dataUrl, done)
+---@param folder? string
+function uploads.send(model, dataUrl, done, folder)
     local format = dataUrl:match('^data:image/(%a+);base64,[%w%+/=]+$')
     local extension = FILE_EXTENSION[format]
 
@@ -236,7 +241,7 @@ function uploads.send(model, dataUrl, done)
         return done(nil, 'Pick where to save in Settings and set its key in server.cfg')
     end
 
-    send(model, dataUrl, extension, key, done)
+    send(model, dataUrl, extension, key, done, folder)
 end
 
 return uploads

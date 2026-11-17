@@ -1,16 +1,19 @@
 local catalog = require 'server.catalog'
 local config = require 'config'
 local database = require 'server.database'
+local images = require 'server.images'
 local kvp = require 'server.kvp'
 local limits = require 'server.limits'
 local net = require 'shared.net'
 local studioSettings = require 'shared.settings'
+local subjects = require 'shared.subjects'
 local uploads = require 'server.uploads'
 local util = require 'shared.util'
 
 local MAX_STYLES = 30
 local MAX_PLACES = 50
 local MAX_ADDONS = 500
+local MAX_PROPS = 500
 local MAX_FAILED = 500
 local MAX_COORDINATE = 100000
 local MAX_UPLOAD_LENGTH = 3000000
@@ -392,6 +395,158 @@ net.on('request', function(model)
     end
 
     net.sendLarge(playerId, 'layers', model, version or 0, layers)
+end)
+
+net.onAdmin('images', function(playerId)
+    images.waitReady()
+    net.sendLarge(playerId, 'images', catalog.imageLists())
+end)
+
+net.onAdmin('prop:add', function(_, model)
+    model = util.modelName(model)
+
+    if not util.isValidModel(model) then
+        return
+    end
+
+    local props = kvp.load('props')
+
+    if not props[model] and util.count(props) >= MAX_PROPS then
+        return
+    end
+
+    props[model] = true
+    kvp.save('props', props)
+end)
+
+local function readSubject(kind, name)
+    if kind == 'prop' then
+        name = util.modelName(name)
+    end
+
+    if subjects.isValidName(kind, name) then
+        return kind, name
+    end
+end
+
+local function whyImageNotStorable(kind, name, image)
+    if type(image) ~= 'string' or not image:match('^data:image/webp;base64,[%w%+/=]+$') then
+        lib.print.warn(('picture of %s refused: it is not a webp picture'):format(subjects.keyOf(kind, name)))
+        return 'Could not be saved'
+    end
+
+    if #image > util.maxDataUrlLength(config.MaxLayerKB) then
+        return 'Photo over size limit'
+    end
+
+    return nil
+end
+
+net.onAdmin('image:save', function(playerId, kind, name, image)
+    kind, name = readSubject(kind, name)
+
+    if not kind then
+        return
+    end
+
+    images.waitReady()
+
+    local problem = whyImageNotStorable(kind, name, image)
+
+    if not problem and not images.save(kind, name, image) then
+        problem = 'Could not be saved'
+    end
+
+    if problem then
+        net.send(playerId, 'image:saved', kind, name, false, problem)
+        return
+    end
+
+    lib.print.info(('%s saved by %s'):format(subjects.keyOf(kind, name), GetPlayerName(playerId)))
+    net.send(playerId, 'image:saved', kind, name, true)
+end)
+
+net.onAdminCallback('image:delete', function(playerId, kind, name)
+    kind, name = readSubject(kind, name)
+
+    if not kind then return false end
+
+    images.waitReady()
+    images.delete(kind, name)
+
+    lib.print.info(('%s deleted by %s'):format(subjects.keyOf(kind, name), GetPlayerName(playerId)))
+
+    return true
+end)
+
+net.onAdmin('image:upload', function(playerId, kind, name, dataUrl)
+    kind, name = readSubject(kind, name)
+
+    if not kind then
+        return
+    end
+
+    local function answer(ok, urlOrProblem)
+        net.send(playerId, 'image:uploaded', kind, name, ok, urlOrProblem)
+    end
+
+    images.waitReady()
+
+    if not images.versionOf(kind, name) then
+        return answer(false, 'Photograph this first')
+    end
+
+    if type(dataUrl) ~= 'string' then
+        return answer(false, 'The picture could not be read')
+    end
+
+    if #dataUrl > MAX_UPLOAD_LENGTH then
+        return answer(false, 'The picture is too big to send, pick WebP or a smaller size')
+    end
+
+    uploads.send(name, dataUrl, function(url, problem)
+        if url then
+            images.setUrl(kind, name, url)
+            answer(true, url)
+        else
+            lib.print.warn(('upload of %s failed: %s'):format(subjects.keyOf(kind, name), problem))
+            answer(false, problem)
+        end
+    end, subjects.FOLDERS[kind])
+end)
+
+net.on('image:request', function(kind, name)
+    local playerId = source
+    kind, name = readSubject(kind, name)
+
+    if not kind then
+        return
+    end
+
+    local function answerBusy()
+        net.send(playerId, 'image', kind, name, 0, false, true)
+    end
+
+    local isAdmin = net.isAdmin(playerId)
+
+    if not isAdmin and limits.isOverRateLimit(playerId, subjects.keyOf(kind, name)) then
+        return answerBusy()
+    end
+
+    images.waitReady()
+
+    local version = images.versionOf(kind, name)
+    local image = false
+
+    if version then
+        image = images.imageOf(kind, name)
+
+        if image == nil or (image and not isAdmin and not limits.canSend(playerId, #image)) then
+            return answerBusy()
+        end
+    end
+
+    net.sendLarge(playerId, 'image', kind, name, version or 0, image)
 end)
 
 AddEventHandler('playerDropped', function()
