@@ -38,6 +38,45 @@ Vanilla image packs leave out addon cars, show every car in one colour and come 
   </tr>
 </table>
 
+## Props and clothes
+
+The studio also photographs props and clothes. Each one gets a single cut out picture with the same look as the vehicles: background, shadow, texts, logos, colour and size. There is no paint to change, so a picture is taken on a black and on a white backdrop and cut out from the two.
+
+- **Props** are any object model, game props or your own. List them in `config.lua` under `Props`, or add one by its model name on the Props page.
+- **Clothes** are worn by the freemode ped of each gender in a plain base outfit. Pick a gender and a category on the Clothes page, the drawables are read in game. Photograph a range, with or without every texture.
+
+Pictures are saved in the `evolent_studio_images` table. Props are named by their model, clothes by gender, category, drawable and texture:
+
+| Name | What it is |
+| --- | --- |
+| `prop_bench_01a` | A prop |
+| `male_11_15_0` | Male, component 11 (tops), drawable 15, texture 0 |
+| `female_prop_0_3_0` | Female, prop 0 (hats), drawable 3, texture 0 |
+
+Components: masks 1, hair 2, arms 3, legs 4, bags 5, shoes 6, accessories 7, undershirts 8, body armour 9, decals 10, tops 11. Props: hats 0, glasses 1, ears 2, watches 6, bracelets 7.
+
+The Server folder upload saves them to `photos/props/<model>.<ext>` and `photos/clothing/<name>.<ext>`.
+
+### Exports
+
+```lua
+exports.evolent_studio:GetImageUrl('prop', 'prop_bench_01a')
+exports.evolent_studio:HasImage('clothing', 'male_11_15_0')
+exports.evolent_studio:GetImageVersion('clothing', 'male_11_15_0')
+```
+
+These are server exports. On the client, `exports.evolent_studio:GetImage(kind, name, cb)` gives the picture as a data URL, or nil when there is none.
+
+### Config
+
+- `Props`: prop models that always show on the Props page.
+- `Clothes.Male` and `Clothes.Female`: the ped model, the face, the pose and the base outfit. `Base` lists the drawable of each component that the ped wears under the piece, the usual "nothing worn" values: arms 15, undershirt 15 (male) or 14 (female), tops 15, legs 21 (male) or 15 (female), shoes 34 (male) or 35 (female). Change them when your clothing packs use other numbers.
+- `Clothes.Regions`: the part of the body the camera frames, from the bones listed, with `pad` metres around them, `above` and `below` for extra room and `turn` to look from the side or the back.
+- `Clothes.Components` and `Clothes.PedProps`: the region of each category, `keep` to show only those components and the head, `hideHead` to cover the head in the backdrop colour and `pose` for a pose from `Clothes.Poses`.
+- `Clothes.HeadCover`: the size and height of the ball that covers the head.
+
+The camera of a clothing category can be kept in the Studio tab. It is used for that category of both genders until the other gender gets its own.
+
 ## Requirements
 
 - [ox_lib](https://github.com/overextended/ox_lib)
