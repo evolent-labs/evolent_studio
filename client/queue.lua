@@ -1,9 +1,11 @@
 local config = require 'config'
+local images = require 'client.images'
 local net = require 'shared.net'
 local nui = require 'client.nui'
 local photos = require 'client.photos'
 local shoot = require 'client.shoot'
 local state = require 'client.state'
+local subjects = require 'shared.subjects'
 local util = require 'shared.util'
 
 local queue = {}
@@ -45,6 +47,10 @@ end
 
 net.on('saved', function(model, ok, problem)
     util.resolveReply(pendingSaves, model, { ok = ok, error = problem })
+end)
+
+net.on('image:saved', function(kind, name, ok, problem)
+    util.resolveReply(pendingSaves, subjects.keyOf(kind, name), { ok = ok, error = problem })
 end)
 
 local function isOverSizeLimit(layers)
@@ -99,7 +105,62 @@ local function photograph(session, job, model)
     return true, nil, biggestLayerKb(layers)
 end
 
+local function photographImage(session, job, key)
+    local image, problem = shoot.shootImage(session, key, function(step, steps)
+        job.layer = step
+        job.steps = steps
+        sendToPage()
+    end)
+
+    if not image then
+        return false, problem
+    end
+
+    if #image > util.maxDataUrlLength(config.MaxLayerKB) then
+        return false, 'Photo over size limit'
+    end
+
+    local kind, name = subjects.parseKey(key)
+    local reply = util.expectReply(pendingSaves, key, SAVE_TIMEOUT_MS, { ok = false })
+    net.sendLarge('image:save', kind, name, image)
+    local answer = Citizen.Await(reply)
+
+    if not answer.ok then
+        return false, answer.error or 'Could not be saved'
+    end
+
+    images.forget(kind, name)
+
+    return true, nil, util.dataUrlKb(#image)
+end
+
+local function recordImageResult(job, key, ok, problem, sizeKb)
+    local kind, name = subjects.parseKey(key)
+
+    if ok then
+        job.ok += 1
+        nui.send('image', {
+            kind = kind,
+            name = name,
+            status = 'ready',
+            updatedAt = GetCloudTimeAsInt(),
+            sizeKb = sizeKb,
+        })
+    else
+        job.fail += 1
+        job.failed[#job.failed + 1] = { id = key, error = problem }
+        nui.send('image', { kind = kind, name = name, status = 'failed', error = problem })
+    end
+
+    job.done += 1
+    job.current = nil
+end
+
 local function recordResult(job, model, ok, problem, sizeKb)
+    if subjects.isImageKey(model) then
+        return recordImageResult(job, model, ok, problem, sizeKb)
+    end
+
     if ok then
         job.ok += 1
         nui.send('row', { id = model, status = 'ready', updatedAt = GetCloudTimeAsInt(), sizeKb = sizeKb })
@@ -139,7 +200,8 @@ local function run()
                 Wait(100)
             end
 
-            local ran, ok, problem, sizeKb = pcall(photograph, session, job, model)
+            local take = subjects.isImageKey(model) and photographImage or photograph
+            local ran, ok, problem, sizeKb = pcall(take, session, job, model)
 
             if not ran then
                 lib.print.error(('photo of %s failed: %s'):format(model, tostring(ok)))
@@ -191,7 +253,7 @@ function queue.start(models)
     for _, model in ipairs(type(models) == 'table' and models or {}) do
         model = util.modelName(model)
 
-        if util.isValidModel(model) and not alreadyQueued[model] then
+        if subjects.parseKey(model) and not alreadyQueued[model] then
             alreadyQueued[model] = true
             added[#added + 1] = model
         end

@@ -2,6 +2,8 @@ local car = require 'client.car'
 local nui = require 'client.nui'
 local studioSettings = require 'shared.settings'
 local state = require 'client.state'
+local subject = require 'client.subject'
+local subjects = require 'shared.subjects'
 local util = require 'shared.util'
 
 local shoot = {}
@@ -17,6 +19,11 @@ local SHOTS = {
     { key = 'white', primary = { 0, 0, 0 }, secondary = { 0, 0, 0 }, backdrop = 'white' },
 }
 local PAINT_SHOTS = 3
+local IMAGE_SHOTS = {
+    { key = 'black', backdrop = 'black' },
+    { key = 'white', backdrop = 'white' },
+}
+local SCENE_IMAGE_SHOTS = 1
 
 ---The screenshot resource that is running, if any.
 ---@return string?
@@ -42,20 +49,24 @@ local function takeScreenshot(resource)
     return Citizen.Await(reply)
 end
 
-local function takeShots(session, vehicle, model, resource, steps, onLayer)
+local function takeShots(session, vehicle, model, resource, steps, onLayer, plan, kind)
     local shots = {}
 
     for step = 1, steps do
-        local shot = SHOTS[step]
+        local shot = (plan or SHOTS)[step]
 
         if onLayer then
             onLayer(step, steps)
         end
 
-        nui.send('shooting', { on = true, layer = step, steps = steps, model = model })
+        nui.send('shooting', { on = true, layer = step, steps = steps, model = model, kind = kind })
         session.scene.backdrop = shot.backdrop
-        SetVehicleCustomPrimaryColour(vehicle, shot.primary[1], shot.primary[2], shot.primary[3])
-        SetVehicleCustomSecondaryColour(vehicle, shot.secondary[1], shot.secondary[2], shot.secondary[3])
+
+        if shot.primary then
+            SetVehicleCustomPrimaryColour(vehicle, shot.primary[1], shot.primary[2], shot.primary[3])
+            SetVehicleCustomSecondaryColour(vehicle, shot.secondary[1], shot.secondary[2], shot.secondary[3])
+        end
+
         Wait(REPAINT_WAIT_MS)
 
         if state.isStale(session) then
@@ -148,6 +159,77 @@ function shoot.shoot(session, model, onLayer)
     end
 
     return result.layers
+end
+
+---Shows the prop or the piece of clothing, takes a shot on black and one on white and has the page cut out one picture.
+---@param session StudioSession
+---@param key string
+---@param onLayer? fun(step: integer, steps: integer)
+---@return string? image
+---@return string? problem
+function shoot.shootImage(session, key, onLayer)
+    local resource = shoot.screenshotResource()
+
+    if not resource then
+        return nil, 'Screenshot resource not running'
+    end
+
+    if session.isShooting then
+        return nil, 'A photo is being taken'
+    end
+
+    local kind = subjects.parseKey(key)
+    local entity, problem = subject.show(session, key)
+
+    if not entity then
+        return nil, problem
+    end
+
+    if state.isStale(session) then
+        return nil, 'The menu was closed'
+    end
+
+    local isOnLocation = studioSettings.isOnLocation(session.settings)
+    local steps = isOnLocation and SCENE_IMAGE_SHOTS or #IMAGE_SHOTS
+
+    session.isShooting = true
+    local shots, shotProblem = takeShots(session, entity, key, resource, steps, onLayer, IMAGE_SHOTS, kind)
+    session.isShooting = false
+    session.scene.backdrop = nil
+
+    if not shots then
+        if not state.isStale(session) then
+            nui.send('shooting', { on = false })
+        end
+
+        return nil, shotProblem
+    end
+
+    nui.send('shooting', { on = true, layer = steps + 1, steps = steps, model = key, kind = kind })
+
+    local result = nui.requestFromPage({
+        action = 'cutImage',
+        shots = shots,
+        width = session.settings.width,
+        scene = isOnLocation,
+        model = key,
+        box = session.camera.box,
+        foot = session.camera.footprint,
+    })
+
+    if not state.isStale(session) then
+        nui.send('shooting', { on = false })
+    end
+
+    if type(result) ~= 'table' then
+        return nil, 'The photo could not be cut out'
+    end
+
+    if not result.ok or type(result.image) ~= 'string' then
+        return nil, result.error or 'The photo could not be cut out'
+    end
+
+    return result.image
 end
 
 return shoot

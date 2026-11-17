@@ -8,6 +8,7 @@ local queue = require 'client.queue'
 local studioSettings = require 'shared.settings'
 local shoot = require 'client.shoot'
 local state = require 'client.state'
+local subject = require 'client.subject'
 local util = require 'shared.util'
 
 local BACKDROP_HALF_SIZE = 80.0
@@ -369,13 +370,14 @@ net.on('open', function(data)
         upload = data.upload,
     })
     net.send('list')
+    net.send('images')
 
     CreateThread(function()
         loadPlace(session)
 
         local firstModel = data.model or queue.currentModel() or config.PreviewModel
 
-        if not car.spawn(session, firstModel) and firstModel ~= config.PreviewModel then
+        if not subject.show(session, firstModel) and firstModel ~= config.PreviewModel then
             car.spawn(session, config.PreviewModel)
         end
     end)
@@ -527,8 +529,33 @@ nui.onStudioAction('preview', function(session, data)
     end)
 end)
 
+local function testImage(session, cb)
+    local key = subject.currentKey(session)
+    local problem = subject.whyBusy(session)
+
+    if problem then
+        cb({ ok = false, error = problem })
+        return
+    end
+
+    CreateThread(function()
+        local image, shootProblem = shoot.shootImage(session, key)
+
+        if image then
+            cb({ ok = true, image = image })
+        else
+            cb({ ok = false, error = shootProblem })
+        end
+    end)
+end
+
 nui.on('test', function(_, cb)
     local session = state.session
+
+    if session and session.car.kind and not car.isVehicle(session) then
+        testImage(session, cb)
+        return
+    end
 
     if not session or not session.car.model then
         cb({ ok = false, error = 'A photo is being taken' })

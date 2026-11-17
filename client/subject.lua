@@ -1,0 +1,122 @@
+local car = require 'client.car'
+local net = require 'shared.net'
+local nui = require 'client.nui'
+local outfit = require 'client.outfit'
+local prop = require 'client.prop'
+local state = require 'client.state'
+local subjects = require 'shared.subjects'
+local util = require 'shared.util'
+
+local subject = {}
+
+local SPAWNERS = {
+    vehicle = car.spawn,
+    prop = prop.spawn,
+    clothing = outfit.spawn,
+}
+
+---Shows the subject of a queue key in the studio: a vehicle, a prop or a piece of clothing.
+---@param session StudioSession
+---@param key string
+---@return integer? entity
+---@return string? problem
+function subject.show(session, key)
+    local kind, name = subjects.parseKey(key)
+    local spawn = kind and SPAWNERS[kind]
+
+    if not spawn then
+        return nil, 'Not something the studio can photograph'
+    end
+
+    return spawn(session, name)
+end
+
+---The queue key of the subject in the studio.
+---@param session StudioSession
+---@return string?
+function subject.currentKey(session)
+    local carState = session.car
+
+    if not carState.kind or not carState.name then
+        return nil
+    end
+
+    return subjects.keyOf(carState.kind, carState.name)
+end
+
+---Why the studio cannot take another subject right now, if it cannot.
+---@param session StudioSession
+---@return string?
+function subject.whyBusy(session)
+    if state.isQueueRunning then
+        return 'Wait for the queue to finish or pause it'
+    end
+
+    if session.isShooting then
+        return 'A photo is being taken'
+    end
+end
+
+nui.onStudioAction('subject', function(session, data)
+    local key = subjects.isImageKey(data.key) and data.key or nil
+
+    if not key or key == subject.currentKey(session) then
+        return
+    end
+
+    local problem = subject.whyBusy(session)
+    local _, name = subjects.parseKey(key)
+
+    if problem then
+        nui.send('nocar', { model = name, error = problem })
+        return
+    end
+
+    CreateThread(function()
+        local entity, spawnProblem = subject.show(session, key)
+
+        if not entity and not state.isStale(session) then
+            nui.send('nocar', { model = name, error = spawnProblem })
+        end
+    end)
+end)
+
+nui.on('clothes:count', function(data, cb)
+    local session = state.session
+
+    if not session or type(data) ~= 'table' then
+        cb({ ok = false })
+        return
+    end
+
+    local slot = math.floor(tonumber(data.slot) or -1)
+
+    CreateThread(function()
+        local counts = outfit.counts(session, data.gender, slot, data.isProp == true)
+
+        if counts then
+            cb({ ok = true, drawables = counts.drawables, textures = counts.textures })
+        else
+            cb({ ok = false })
+        end
+    end)
+end)
+
+nui.on('prop:add', function(data, cb)
+    local model = type(data) == 'table' and util.modelName(data.model) or ''
+
+    if model == '' then
+        cb({ ok = false, error = 'Type a model name first.' })
+        return
+    end
+
+    if not prop.isPropModel(model) then
+        cb({ ok = false, error = model .. ' is not a prop model on this server.' })
+        return
+    end
+
+    net.send('prop:add', model)
+    cb({ ok = true, id = model })
+end)
+
+return subject

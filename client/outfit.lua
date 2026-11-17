@@ -1,0 +1,329 @@
+local car = require 'client.car'
+local config = require 'config'
+local nui = require 'client.nui'
+local state = require 'client.state'
+local subjects = require 'shared.subjects'
+local util = require 'shared.util'
+
+local outfit = {}
+
+local MODEL_LOAD_TIMEOUT_MS = 10000
+local ANIM_LOAD_TIMEOUT_MS = 5000
+local STREAM_TIMEOUT_MS = 5000
+local POSE_START_TIMEOUT_MS = 1000
+local POSE_SETTLE_MS = 300
+local ANIM_LOOPING = 1
+local ANIM_BLEND = 8.0
+local COUNT_DEPTH = 20.0
+local PED_TYPE = { male = 4, female = 5 }
+
+local BONES = {
+    SKEL_Head = 31086,
+    SKEL_Neck_1 = 39317,
+    SKEL_Spine0 = 23553,
+    SKEL_Spine1 = 24816,
+    SKEL_Spine2 = 24817,
+    SKEL_Spine3 = 24818,
+    SKEL_Pelvis = 11816,
+    SKEL_L_Clavicle = 64729,
+    SKEL_R_Clavicle = 10706,
+    SKEL_L_UpperArm = 45509,
+    SKEL_R_UpperArm = 40269,
+    SKEL_L_Forearm = 61163,
+    SKEL_R_Forearm = 28252,
+    SKEL_L_Hand = 18905,
+    SKEL_R_Hand = 57005,
+    SKEL_L_Thigh = 58271,
+    SKEL_R_Thigh = 51826,
+    SKEL_L_Calf = 63931,
+    SKEL_R_Calf = 36864,
+    SKEL_L_Foot = 14201,
+    SKEL_R_Foot = 52301,
+    SKEL_L_Toe0 = 2108,
+    SKEL_R_Toe0 = 20781,
+}
+
+local function lookOf(gender)
+    return config.Clothes[gender == 'female' and 'Female' or 'Male']
+end
+
+local function regionOf(piece)
+    local framing = piece.isProp and config.Clothes.PedProps or config.Clothes.Components
+    local regionName = framing[piece.slot]
+
+    return regionName and config.Clothes.Regions[regionName]
+end
+
+local function waitUntil(isDone, timeoutMs)
+    local deadline = GetGameTimer() + timeoutMs
+
+    while not isDone() and GetGameTimer() < deadline do
+        Wait(0)
+    end
+end
+
+local function loadPedModel(gender)
+    local hash = joaat(lookOf(gender).Model)
+
+    if not util.isTrue(IsModelInCdimage(hash)) or not pcall(lib.requestModel, hash, MODEL_LOAD_TIMEOUT_MS) then
+        return nil
+    end
+
+    return hash
+end
+
+local function createPed(gender, hash, at)
+    local ped = CreatePed(PED_TYPE[gender], hash, at.x, at.y, at.z, 0.0, false, false)
+    SetModelAsNoLongerNeeded(hash)
+
+    if ped == 0 then
+        return nil
+    end
+
+    FreezeEntityPosition(ped, true)
+    SetEntityCollision(ped, false, false)
+    SetEntityInvincible(ped, true)
+    SetBlockingOfNonTemporaryEvents(ped, true)
+
+    return ped
+end
+
+local function drawableCount(ped, slot, isProp)
+    if isProp then
+        return GetNumberOfPedPropDrawableVariations(ped, slot)
+    end
+
+    return GetNumberOfPedDrawableVariations(ped, slot)
+end
+
+local function textureCount(ped, slot, drawable, isProp)
+    if isProp then
+        return GetNumberOfPedPropTextureVariations(ped, slot, drawable)
+    end
+
+    return GetNumberOfPedTextureVariations(ped, slot, drawable)
+end
+
+local function readCounts(ped, slot, isProp)
+    local drawables = math.max(0, drawableCount(ped, slot, isProp))
+    local textures = {}
+
+    for drawable = 0, drawables - 1 do
+        textures[#textures + 1] = math.max(1, textureCount(ped, slot, drawable, isProp))
+    end
+
+    return { drawables = drawables, textures = textures }
+end
+
+---How many drawables a category has for the gender, and how many textures each drawable has.
+---@param session StudioSession
+---@param gender string
+---@param slot integer
+---@param isProp boolean
+---@return { drawables: integer, textures: integer[] }?
+function outfit.counts(session, gender, slot, isProp)
+    local slots = isProp and subjects.PED_PROPS or subjects.COMPONENTS
+
+    if not subjects.GENDERS[gender] or not slots[slot] then
+        return nil
+    end
+
+    local shown = subjects.parseClothing(session.car.kind == 'clothing' and session.car.name or nil)
+    local ped = session.car.entity
+
+    if shown and shown.gender == gender and ped and DoesEntityExist(ped) then
+        return readCounts(ped, slot, isProp)
+    end
+
+    local hash = loadPedModel(gender)
+
+    if not hash or state.isStale(session) then
+        return nil
+    end
+
+    local centre = session.scene.studioCentre
+    local helper = createPed(gender, hash, vector3(centre.x, centre.y, centre.z - COUNT_DEPTH))
+
+    if not helper then
+        return nil
+    end
+
+    SetEntityVisible(helper, false, false)
+
+    local counts = readCounts(helper, slot, isProp)
+    DeleteEntity(helper)
+
+    return counts
+end
+
+local function wear(ped, slot, drawable, texture, isProp)
+    if isProp then
+        SetPedPreloadPropData(ped, slot, drawable, texture)
+        waitUntil(function() return util.isTrue(HasPedPreloadPropDataFinished(ped)) end, STREAM_TIMEOUT_MS)
+        SetPedPropIndex(ped, slot, drawable, texture, true)
+        ReleasePedPreloadPropData(ped)
+        return
+    end
+
+    SetPedPreloadVariationData(ped, slot, drawable, texture)
+    waitUntil(function() return util.isTrue(HasPedPreloadVariationDataFinished(ped)) end, STREAM_TIMEOUT_MS)
+    SetPedComponentVariation(ped, slot, drawable, texture, 0)
+    ReleasePedPreloadVariationData(ped)
+end
+
+local function whyNotWearable(ped, piece)
+    if piece.drawable >= drawableCount(ped, piece.slot, piece.isProp) then
+        return 'This piece does not exist for this gender'
+    end
+
+    if piece.texture >= textureCount(ped, piece.slot, piece.drawable, piece.isProp) then
+        return 'This texture does not exist for this piece'
+    end
+end
+
+local function dress(ped, look, piece)
+    local face = math.floor(tonumber(look.Face) or 0)
+
+    SetPedDefaultComponentVariation(ped)
+    SetPedHeadBlendData(ped, face, face, 0, face, face, 0, 0.0, 0.0, 0.0, false)
+    waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, STREAM_TIMEOUT_MS)
+
+    for slot, drawable in pairs(look.Base or {}) do
+        local isThePiece = not piece.isProp and slot == piece.slot
+
+        if subjects.COMPONENTS[slot] and not isThePiece then
+            wear(ped, slot, drawable, 0, false)
+        end
+    end
+
+    ClearAllPedProps(ped)
+    wear(ped, piece.slot, piece.drawable, piece.texture, piece.isProp)
+end
+
+local function holdPose(ped, pose)
+    if type(pose) ~= 'table' or type(pose.dict) ~= 'string' or type(pose.clip) ~= 'string' then
+        return
+    end
+
+    if not pcall(lib.requestAnimDict, pose.dict, ANIM_LOAD_TIMEOUT_MS) then
+        lib.print.warn(('pose %s %s did not load, the person stands in the idle pose'):format(pose.dict, pose.clip))
+        return
+    end
+
+    TaskPlayAnim(ped, pose.dict, pose.clip, ANIM_BLEND, ANIM_BLEND, -1, ANIM_LOOPING, 0.0, false, false, false)
+    waitUntil(function() return util.isTrue(IsEntityPlayingAnim(ped, pose.dict, pose.clip, 3)) end, POSE_START_TIMEOUT_MS)
+    SetEntityAnimSpeed(ped, pose.dict, pose.clip, 0.0)
+end
+
+local function regionBox(ped, region)
+    local low, high
+
+    for _, boneName in ipairs(region.bones or {}) do
+        local bone = BONES[boneName]
+
+        if bone then
+            local at = GetPedBoneCoords(ped, bone, 0.0, 0.0, 0.0)
+            local offset = GetOffsetFromEntityGivenWorldCoords(ped, at.x, at.y, at.z)
+
+            if low then
+                low = vector3(math.min(low.x, offset.x), math.min(low.y, offset.y), math.min(low.z, offset.z))
+                high = vector3(math.max(high.x, offset.x), math.max(high.y, offset.y), math.max(high.z, offset.z))
+            else
+                low, high = offset, offset
+            end
+        end
+    end
+
+    if not low then
+        return nil
+    end
+
+    local pad = tonumber(region.pad) or 0.1
+    local below = pad + (tonumber(region.below) or 0.0)
+    local above = pad + (tonumber(region.above) or 0.0)
+
+    return low - vector3(pad, pad, below), high + vector3(pad, pad, above)
+end
+
+---Swaps the studio subject for a person of the gender in the base outfit, wearing the one piece of the name.
+---@param session StudioSession
+---@param name string
+---@return integer? ped
+---@return string? problem
+function outfit.spawn(session, name)
+    local piece = subjects.parseClothing(name)
+
+    if not piece then
+        return nil, 'Not a clothing name'
+    end
+
+    local region = regionOf(piece)
+
+    if not region then
+        return nil, 'This category has no framing in config.lua'
+    end
+
+    local spawn = car.nextSpawn(session)
+    local hash = loadPedModel(piece.gender)
+
+    if not hash then
+        return nil, 'Model did not load'
+    end
+
+    local function isCurrent()
+        return car.isCurrentSpawn(session, spawn)
+    end
+
+    if not isCurrent() then
+        SetModelAsNoLongerNeeded(hash)
+        return nil, state.isStale(session) and 'The menu was closed' or 'Another subject was picked meanwhile'
+    end
+
+    local ped = createPed(piece.gender, hash, session.scene.studioCentre)
+
+    if not ped then
+        return nil, 'Model did not load'
+    end
+
+    local problem = whyNotWearable(ped, piece)
+
+    if problem then
+        DeleteEntity(ped)
+        return nil, problem
+    end
+
+    local look = lookOf(piece.gender)
+
+    dress(ped, look, piece)
+    holdPose(ped, look.Pose)
+    Wait(POSE_SETTLE_MS)
+
+    if not isCurrent() or not DoesEntityExist(ped) then
+        if DoesEntityExist(ped) then
+            DeleteEntity(ped)
+        end
+
+        return nil, state.isStale(session) and 'The menu was closed' or 'Another subject was picked meanwhile'
+    end
+
+    local low, high = regionBox(ped, region)
+
+    if not low then
+        DeleteEntity(ped)
+        return nil, 'The bones of this region are not in config.lua'
+    end
+
+    car.swap(session, ped, {
+        kind = 'clothing',
+        name = name,
+        hash = hash,
+        low = low,
+        high = high,
+        turn = tonumber(region.turn) or 0.0,
+    })
+    nui.send('subject', { kind = 'clothing', name = name })
+
+    return ped
+end
+
+return outfit
