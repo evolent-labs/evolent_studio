@@ -230,6 +230,7 @@
     let grid = new Uint8Array(0);
     let bottoms = new Int32Array(MASK_W);
     let ground: Point[] = [];
+    let floor: Point[] | null = null;
     let paintedAspect = 0;
     let paintedAt = 0;
     let car: Rect | null = null;
@@ -337,9 +338,8 @@
       const scaleX = w / MASK_W;
       const scaleY = h / maskH;
       const foot = preview.foot;
-      ground = foot
-        ? footLine(foot.map(([x, y]) => ({ x: x * w, y: y * h })))
-        : placeLine(groundLine(bottoms), scaleX, scaleY, scaleX / 2, scaleY);
+      floor = foot ? foot.map(([x, y]) => ({ x: x * w, y: y * h })) : null;
+      ground = floor ? footLine(floor) : placeLine(groundLine(bottoms), scaleX, scaleY, scaleX / 2, scaleY);
       return { x: x0 * scaleX, y: y0 * scaleY, w: (x1 - x0 + 1) * scaleX, h: (y1 - y0 + 1) * scaleY };
     }
 
@@ -408,7 +408,8 @@
           h: carBox.h * scale,
         };
         const at = { x: -gameFrame.x * scale, y: -gameFrame.y * scale, w: innerWidth * scale, h: innerHeight * scale };
-        drawShadow(shade.ctx, line, placed, look, { src: silhouette.canvas, at });
+        const under = floor ? placeLine(floor, scale, scale, -gameFrame.x * scale, -gameFrame.y * scale) : undefined;
+        drawShadow(shade.ctx, line, placed, look, { src: silhouette.canvas, at }, under);
       }
       upload(UNITS.shadow, shade.canvas);
     }

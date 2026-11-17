@@ -360,12 +360,96 @@ function scratch(n: number, w: number, h: number) {
   return canvas;
 }
 
+const FLOOR_SQUEEZE = 2.5;
+const SHADOW_CORE = 0.9;
+const SHADOW_REACH = 3;
+
+function floorUnder(line: Point[], car: Rect): Point[] {
+  const depth = Math.min(car.h * 0.22, (line[line.length - 1].x - line[0].x) * 0.2);
+  const far = [...line].reverse().map((point) => ({ x: point.x, y: point.y - depth }));
+
+  return [...line, ...far];
+}
+
+function middleOf(points: Point[]): Point {
+  let x = 0;
+  let y = 0;
+
+  for (const point of points) {
+    x += point.x;
+    y += point.y;
+  }
+
+  return { x: x / points.length, y: y / points.length };
+}
+
+function drawPool(target: CanvasRenderingContext2D, floor: Point[], size: number, wide: number, cx: number, blur: number, alpha: number) {
+  const w = target.canvas.width;
+  const h = target.canvas.height;
+  const narrow = scratch(3, Math.ceil(w / FLOOR_SQUEEZE), h);
+  const narrowCtx = narrow.getContext('2d')!;
+  const middle = middleOf(floor);
+
+  narrowCtx.filter = `blur(${Math.max(0.6, blur)}px)`;
+  narrowCtx.fillStyle = '#000';
+  narrowCtx.beginPath();
+
+  floor.forEach((point, n) => {
+    const x = (cx + (middle.x - cx + (point.x - middle.x) * size) * wide) / FLOOR_SQUEEZE;
+    const y = middle.y + (point.y - middle.y) * size;
+
+    if (n) narrowCtx.lineTo(x, y);
+    else narrowCtx.moveTo(x, y);
+  });
+
+  narrowCtx.closePath();
+  narrowCtx.fill();
+
+  target.save();
+  target.globalAlpha = Math.min(1, alpha);
+  target.drawImage(narrow, 0, 0, narrow.width, h, 0, 0, narrow.width * FLOOR_SQUEEZE, h);
+  target.restore();
+}
+
+function fadeAtEdges(target: CanvasRenderingContext2D, floor: Point[], reach: number) {
+  const w = target.canvas.width;
+  const h = target.canvas.height;
+  const lowest = Math.max(...floor.map((point) => point.y));
+  const leftmost = Math.min(...floor.map((point) => point.x));
+  const rightmost = Math.max(...floor.map((point) => point.x));
+  const zone = (room: number, most: number, least: number) => Math.max(least, Math.min(most, room));
+  const below = zone(h - lowest, reach, h * 0.02);
+  const left = zone(leftmost, reach * FLOOR_SQUEEZE, w * 0.02);
+  const right = zone(w - rightmost, reach * FLOOR_SQUEEZE, w * 0.02);
+  const edges: [number, number, number, number][] = [
+    [0, h - below, 0, h],
+    [left, 0, 0, 0],
+    [w - right, 0, w, 0],
+  ];
+
+  target.save();
+  target.globalCompositeOperation = 'destination-out';
+
+  for (const [x0, y0, x1, y1] of edges) {
+    const gradient = target.createLinearGradient(x0, y0, x1, y1);
+    gradient.addColorStop(0, 'rgba(0,0,0,0)');
+    gradient.addColorStop(1, 'rgba(0,0,0,1)');
+    target.fillStyle = gradient;
+
+    if (x0 === x1) target.fillRect(0, Math.min(y0, y1), w, Math.abs(y1 - y0));
+    else target.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), h);
+  }
+
+  target.restore();
+}
+
 export function drawShadow(
   ctx: CanvasRenderingContext2D,
   line: Point[],
   car: Rect,
   look: Look,
   silhouette?: { src: CanvasImageSource; at: Rect },
+  foot?: Point[],
 ) {
   const strength = look.shadow / 100;
   if (strength <= 0 || line.length < 2) return;
@@ -376,118 +460,72 @@ export function drawShadow(
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   const band = car.h * 0.07;
-  const spread = (draw: () => void) => {
-    ctx.translate(cx, 0);
-    ctx.scale(wide, 1);
-    ctx.translate(-cx, 0);
-    draw();
-  };
+  const floor = foot && foot.length > 2 ? foot : floorUnder(line, car);
+  const blur = car.h * (0.02 + soft * 0.05);
+  const all = scratch(0, w, h);
+  const allCtx = all.getContext('2d')!;
 
-  if (!silhouette) {
-    ctx.save();
-    ctx.fillStyle = '#000';
-    ctx.globalAlpha = Math.min(1, strength * 0.42);
-    ctx.filter = `blur(${Math.max(1, car.h * (0.035 + soft * 0.08))}px)`;
-    spread(() => {
-      ctx.beginPath();
-      line.forEach((point, n) => {
-        if (n) ctx.lineTo(point.x, point.y + car.h * 0.015);
-        else ctx.moveTo(point.x, point.y + car.h * 0.015);
-      });
-      for (let n = line.length - 1; n >= 0; n--) ctx.lineTo(line[n].x, line[n].y - car.h * 0.08);
-      ctx.closePath();
-      ctx.fill();
+  drawPool(allCtx, floor, 1, wide, cx, blur, strength * 0.4);
+  drawPool(allCtx, floor, SHADOW_CORE, wide, cx, car.h * (0.012 + soft * 0.02), strength * 0.62);
+
+  if (silhouette && look.shadowStyle !== 'soft') {
+    const { src, at } = silhouette;
+
+    if (look.shadowStyle === 'cast') {
+      const cast = scratch(1, w, h);
+      const castCtx = cast.getContext('2d')!;
+      const ground = car.y + car.h;
+      castCtx.setTransform(wide, 0, -0.75, 0.2, cx * (1 - wide) + 0.75 * ground, ground * 0.8);
+      castCtx.drawImage(src, at.x, at.y, at.w, at.h);
+      castCtx.setTransform(1, 0, 0, 1, 0, 0);
+      castCtx.globalCompositeOperation = 'source-in';
+      const gradient = castCtx.createLinearGradient(0, ground, 0, ground - car.h * 0.2);
+      gradient.addColorStop(0, 'rgba(0,0,0,1)');
+      gradient.addColorStop(1, 'rgba(0,0,0,0.15)');
+      castCtx.fillStyle = gradient;
+      castCtx.fillRect(0, 0, w, h);
+      allCtx.save();
+      allCtx.globalAlpha = Math.min(1, strength * 0.5);
+      allCtx.filter = `blur(${Math.max(1, car.h * (0.015 + soft * 0.035))}px)`;
+      allCtx.drawImage(cast, 0, 0);
+      allCtx.restore();
+    }
+
+    const strip = scratch(2, w, h);
+    const stripCtx = strip.getContext('2d')!;
+    stripCtx.drawImage(src, at.x, at.y, at.w, at.h);
+    stripCtx.globalCompositeOperation = 'destination-in';
+    stripCtx.beginPath();
+    line.forEach((point, n) => {
+      if (n) stripCtx.lineTo(point.x, point.y + 2);
+      else stripCtx.moveTo(point.x, point.y + 2);
     });
-    ctx.restore();
-    return;
+    for (let n = line.length - 1; n >= 0; n--) stripCtx.lineTo(line[n].x, line[n].y - band);
+    stripCtx.closePath();
+    stripCtx.fill();
+    stripCtx.globalCompositeOperation = 'source-in';
+    stripCtx.fillStyle = '#000';
+    stripCtx.fillRect(0, 0, w, h);
+
+    const passes: [number, number, number][] = [
+      [0.7, 0.006 + soft * 0.012, 0.35],
+      [0.4, 0.025 + soft * 0.05, 0.6],
+    ];
+
+    for (const [alpha, spread, drop] of passes) {
+      allCtx.save();
+      allCtx.globalAlpha = Math.min(1, strength * alpha);
+      allCtx.filter = `blur(${Math.max(1, car.h * spread)}px)`;
+      allCtx.translate(cx, band * drop);
+      allCtx.scale(wide, 1);
+      allCtx.translate(-cx, 0);
+      allCtx.drawImage(strip, 0, 0);
+      allCtx.restore();
+    }
   }
 
-  const { src, at } = silhouette;
-  const reach = car.h * 0.2;
-  const under = scratch(0, w, h);
-  const underCtx = under.getContext('2d')!;
-
-  for (let step = 0; step <= 10; step++) underCtx.drawImage(src, at.x, at.y + (reach * step) / 10, at.w, at.h);
-
-  underCtx.globalCompositeOperation = 'destination-in';
-  underCtx.beginPath();
-  line.forEach((point, n) => {
-    if (n) underCtx.lineTo(point.x, point.y + car.h * 0.03);
-    else underCtx.moveTo(point.x, point.y + car.h * 0.03);
-  });
-  for (let n = line.length - 1; n >= 0; n--) underCtx.lineTo(line[n].x, line[n].y - reach);
-  underCtx.closePath();
-  underCtx.fill();
-  underCtx.globalCompositeOperation = 'source-in';
-  underCtx.fillStyle = '#000';
-  underCtx.fillRect(0, 0, w, h);
-
-  const shades: [number, number][] = [
-    [0.5, 0.05 + soft * 0.1],
-    [look.shadowStyle === 'soft' ? 0.5 : 0.8, 0.008 + soft * 0.02],
-  ];
-
-  for (const [alpha, blur] of shades) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, strength * alpha);
-    ctx.filter = `blur(${Math.max(1, car.h * blur)}px)`;
-    spread(() => ctx.drawImage(under, 0, 0));
-    ctx.restore();
-  }
-
-  if (look.shadowStyle === 'soft') return;
-
-  if (look.shadowStyle === 'cast') {
-    const cast = scratch(1, w, h);
-    const castCtx = cast.getContext('2d')!;
-    const floor = car.y + car.h;
-    castCtx.setTransform(wide, 0, -0.75, 0.2, cx * (1 - wide) + 0.75 * floor, floor * 0.8);
-    castCtx.drawImage(src, at.x, at.y, at.w, at.h);
-    castCtx.setTransform(1, 0, 0, 1, 0, 0);
-    castCtx.globalCompositeOperation = 'source-in';
-    const gradient = castCtx.createLinearGradient(0, floor, 0, floor - car.h * 0.2);
-    gradient.addColorStop(0, 'rgba(0,0,0,1)');
-    gradient.addColorStop(1, 'rgba(0,0,0,0.15)');
-    castCtx.fillStyle = gradient;
-    castCtx.fillRect(0, 0, w, h);
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, strength * 0.6);
-    ctx.filter = `blur(${Math.max(1, car.h * (0.012 + soft * 0.03))}px)`;
-    ctx.drawImage(cast, 0, 0);
-    ctx.restore();
-  }
-
-  const strip = scratch(2, w, h);
-  const stripCtx = strip.getContext('2d')!;
-  stripCtx.drawImage(src, at.x, at.y, at.w, at.h);
-  stripCtx.globalCompositeOperation = 'destination-in';
-  stripCtx.beginPath();
-  line.forEach((point, n) => {
-    if (n) stripCtx.lineTo(point.x, point.y + 2);
-    else stripCtx.moveTo(point.x, point.y + 2);
-  });
-  for (let n = line.length - 1; n >= 0; n--) stripCtx.lineTo(line[n].x, line[n].y - band);
-  stripCtx.closePath();
-  stripCtx.fill();
-  stripCtx.globalCompositeOperation = 'source-in';
-  stripCtx.fillStyle = '#000';
-  stripCtx.fillRect(0, 0, w, h);
-
-  const passes: [number, number, number][] = [
-    [0.95, 0.006 + soft * 0.012, 0.35],
-    [0.55, 0.025 + soft * 0.05, 0.6],
-  ];
-
-  for (const [alpha, blur, drop] of passes) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, strength * alpha);
-    ctx.filter = `blur(${Math.max(1, car.h * blur)}px)`;
-    ctx.translate(cx, band * drop);
-    ctx.scale(wide, 1);
-    ctx.translate(-cx, 0);
-    ctx.drawImage(strip, 0, 0);
-    ctx.restore();
-  }
+  fadeAtEdges(allCtx, floor, blur * SHADOW_REACH);
+  ctx.drawImage(all, 0, 0);
 }
 
 export const reflectFade = (car: Rect, look: Look) => car.h * (0.12 + ((look.reflectReach ?? 45) / 100) * 0.68);

@@ -607,11 +607,12 @@ async function composeOutput(cars: Surface[], look: Look, { car, layout, name, m
   const carPixels = cars.map(read);
   const bottoms = lowestPixels(carPixels[0], outW, outH);
   const toFrame = ([x, y]: number[]) => ({ x: (x * width - frame.x) * scale, y: (y * height - frame.y) * scale });
-  const line = Array.isArray(foot) && foot.length > 2 ? footLine(foot.map(toFrame)) : groundLine(bottoms);
+  const floor = Array.isArray(foot) && foot.length > 2 ? foot.map(toFrame) : undefined;
+  const line = floor ? footLine(floor) : groundLine(bottoms);
 
   const back = blank(outW, outH);
   drawBackground(back.context, whole, look);
-  drawShadow(back.context, line, placed, look, { src: cars[0].canvas, at: whole });
+  drawShadow(back.context, line, placed, look, { src: cars[0].canvas, at: whole }, floor);
   drawImages(back.context, whole, look, true);
   drawTexts(back.context, whole, look, true, name, model);
 
