@@ -44,6 +44,7 @@ The studio also photographs props and clothes. Each one gets a single cut out pi
 
 - **Props** are any object model, game props or your own. List them in `config.lua` under `Props`, or add one by its model name on the Props page.
 - **Clothes** are worn by the freemode ped of each gender in a plain base outfit. Pick a gender and a category on the Clothes page, the drawables are read in game. Photograph a range, with or without every texture.
+- **Worn by** on the Clothes page and in the Clothes layer chooses who is in the picture. **Person** is the freemode ped in the base outfit. **Item only** hides the whole body, so the picture shows the piece alone. Item only needs the resource `evolent_studio_mannequin` started, without it the choice is not shown. A piece keeps its name either way, so taking it again replaces the picture.
 
 ### Icons and light
 
