@@ -9,12 +9,15 @@ local outfit = {}
 
 local MODEL_LOAD_TIMEOUT_MS = 10000
 local ANIM_LOAD_TIMEOUT_MS = 5000
-local STREAM_TIMEOUT_MS = 5000
+local PRELOAD_TIMEOUT_MS = 800
 local POSE_START_TIMEOUT_MS = 1000
 local POSE_SETTLE_MS = 300
 local ANIM_LOOPING = 1
 local ANIM_BLEND = 8.0
 local COUNT_DEPTH = 20.0
+local HIDDEN = -1
+local HEAD = 0
+local MARKER_SPHERE = 28
 local PED_TYPE = { male = 4, female = 5 }
 
 local BONES = {
@@ -47,11 +50,13 @@ local function lookOf(gender)
     return config.Clothes[gender == 'female' and 'Female' or 'Male']
 end
 
-local function regionOf(piece)
-    local framing = piece.isProp and config.Clothes.PedProps or config.Clothes.Components
-    local regionName = framing[piece.slot]
+local function categoryOf(piece)
+    local categories = piece.isProp and config.Clothes.PedProps or config.Clothes.Components
+    return categories[piece.slot]
+end
 
-    return regionName and config.Clothes.Regions[regionName]
+local function regionOf(category)
+    return category and config.Clothes.Regions[category.region]
 end
 
 local function waitUntil(isDone, timeoutMs)
@@ -159,16 +164,34 @@ end
 local function wear(ped, slot, drawable, texture, isProp)
     if isProp then
         SetPedPreloadPropData(ped, slot, drawable, texture)
-        waitUntil(function() return util.isTrue(HasPedPreloadPropDataFinished(ped)) end, STREAM_TIMEOUT_MS)
+        waitUntil(function() return util.isTrue(HasPedPreloadPropDataFinished(ped)) end, PRELOAD_TIMEOUT_MS)
         SetPedPropIndex(ped, slot, drawable, texture, true)
         ReleasePedPreloadPropData(ped)
         return
     end
 
     SetPedPreloadVariationData(ped, slot, drawable, texture)
-    waitUntil(function() return util.isTrue(HasPedPreloadVariationDataFinished(ped)) end, STREAM_TIMEOUT_MS)
+    waitUntil(function() return util.isTrue(HasPedPreloadVariationDataFinished(ped)) end, PRELOAD_TIMEOUT_MS)
     SetPedComponentVariation(ped, slot, drawable, texture, 0)
     ReleasePedPreloadVariationData(ped)
+end
+
+local function keptSlots(category, piece)
+    if type(category.keep) ~= 'table' then
+        return nil
+    end
+
+    local kept = { [HEAD] = true }
+
+    for _, slot in ipairs(category.keep) do
+        kept[slot] = true
+    end
+
+    if not piece.isProp then
+        kept[piece.slot] = true
+    end
+
+    return kept
 end
 
 local function whyNotWearable(ped, piece)
@@ -181,23 +204,29 @@ local function whyNotWearable(ped, piece)
     end
 end
 
-local function dress(ped, look, piece)
+local function dress(ped, look, category, piece)
     local face = math.floor(tonumber(look.Face) or 0)
+    local kept = keptSlots(category, piece)
 
     SetPedDefaultComponentVariation(ped)
     SetPedHeadBlendData(ped, face, face, 0, face, face, 0, 0.0, 0.0, 0.0, false)
-    waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, STREAM_TIMEOUT_MS)
+    waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, PRELOAD_TIMEOUT_MS)
 
-    for slot, drawable in pairs(look.Base or {}) do
+    for slot in pairs(subjects.COMPONENTS) do
         local isThePiece = not piece.isProp and slot == piece.slot
+        local drawable = look.Base and look.Base[slot]
 
-        if subjects.COMPONENTS[slot] and not isThePiece then
+        if kept and not kept[slot] then
+            SetPedComponentVariation(ped, slot, HIDDEN, 0, 0)
+        elseif drawable and not isThePiece then
             wear(ped, slot, drawable, 0, false)
         end
     end
 
     ClearAllPedProps(ped)
     wear(ped, piece.slot, piece.drawable, piece.texture, piece.isProp)
+    Wait(0)
+    Wait(0)
 end
 
 local function holdPose(ped, pose)
@@ -206,12 +235,16 @@ local function holdPose(ped, pose)
     end
 
     if not pcall(lib.requestAnimDict, pose.dict, ANIM_LOAD_TIMEOUT_MS) then
-        lib.print.warn(('pose %s %s did not load, the person stands in the idle pose'):format(pose.dict, pose.clip))
+        lib.print.warn(('pose %s %s did not load, the person stands without it'):format(pose.dict, pose.clip))
         return
     end
 
-    TaskPlayAnim(ped, pose.dict, pose.clip, ANIM_BLEND, ANIM_BLEND, -1, ANIM_LOOPING, 0.0, false, false, false)
+    local flag = math.floor(tonumber(pose.flag) or ANIM_LOOPING)
+    local phase = util.clamp(pose.phase, 0.0, 1.0, 0.0, 0.001)
+
+    TaskPlayAnim(ped, pose.dict, pose.clip, ANIM_BLEND, ANIM_BLEND, -1, flag, 0.0, false, false, false)
     waitUntil(function() return util.isTrue(IsEntityPlayingAnim(ped, pose.dict, pose.clip, 3)) end, POSE_START_TIMEOUT_MS)
+    SetEntityAnimCurrentTime(ped, pose.dict, pose.clip, phase)
     SetEntityAnimSpeed(ped, pose.dict, pose.clip, 0.0)
 end
 
@@ -257,7 +290,8 @@ function outfit.spawn(session, name)
         return nil, 'Not a clothing name'
     end
 
-    local region = regionOf(piece)
+    local category = categoryOf(piece)
+    local region = regionOf(category)
 
     if not region then
         return nil, 'This category has no framing in config.lua'
@@ -294,8 +328,9 @@ function outfit.spawn(session, name)
 
     local look = lookOf(piece.gender)
 
-    dress(ped, look, piece)
+    dress(ped, look, category, piece)
     holdPose(ped, look.Pose)
+    holdPose(ped, category.pose and config.Clothes.Poses[category.pose])
     Wait(POSE_SETTLE_MS)
 
     if not isCurrent() or not DoesEntityExist(ped) then
@@ -320,10 +355,36 @@ function outfit.spawn(session, name)
         low = low,
         high = high,
         turn = tonumber(region.turn) or 0.0,
+        hidesHead = category.hideHead == true,
     })
     nui.send('subject', { kind = 'clothing', name = name })
 
     return ped
+end
+
+---Draws a ball in the backdrop colour over the head, so the cut out picture of a top has no head.
+---@param session StudioSession
+---@param colour integer[]
+function outfit.coverHead(session, colour)
+    local carState = session.car
+    local ped = carState.entity
+
+    if not carState.hidesHead or not ped or not DoesEntityExist(ped) then
+        return
+    end
+
+    local cover = config.Clothes.HeadCover
+    local at = GetPedBoneCoords(ped, BONES.SKEL_Head, 0.0, 0.0, 0.0)
+
+    DrawMarker(
+        MARKER_SPHERE,
+        at.x, at.y, at.z + cover.Lift,
+        0.0, 0.0, 0.0,
+        0.0, 0.0, GetEntityHeading(ped),
+        cover.Width + 0.0, cover.Depth + 0.0, cover.Height + 0.0,
+        colour[1], colour[2], colour[3], 255,
+        false, false, 2, false, nil, nil, false
+    )
 end
 
 return outfit

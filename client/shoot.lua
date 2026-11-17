@@ -11,6 +11,7 @@ local shoot = {}
 local REPAINT_WAIT_MS = 700
 local SCREENSHOT_TIMEOUT_MS = 15000
 local SCREENSHOT_RESOURCES = { 'screencapture', 'screenshot-basic' }
+local HD_AREA_RADIUS = 50.0
 
 local SHOTS = {
     { key = 'black', primary = { 0, 0, 0 }, secondary = { 0, 0, 0 }, backdrop = 'black' },
@@ -51,6 +52,9 @@ end
 
 local function takeShots(session, vehicle, model, resource, steps, onLayer, plan, kind)
     local shots = {}
+    local at = GetEntityCoords(vehicle)
+
+    SetHdArea(at.x, at.y, at.z, HD_AREA_RADIUS)
 
     for step = 1, steps do
         local shot = (plan or SHOTS)[step]
@@ -124,6 +128,7 @@ function shoot.shoot(session, model, onLayer)
     local shots, shotProblem = takeShots(session, vehicle, model, resource, steps, onLayer)
     session.isShooting = false
     session.scene.backdrop = nil
+    ClearHdArea()
 
     if not shots then
         if not state.isStale(session) then
@@ -196,6 +201,7 @@ function shoot.shootImage(session, key, onLayer)
     local shots, shotProblem = takeShots(session, entity, key, resource, steps, onLayer, IMAGE_SHOTS, kind)
     session.isShooting = false
     session.scene.backdrop = nil
+    ClearHdArea()
 
     if not shots then
         if not state.isStale(session) then

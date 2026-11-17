@@ -94,25 +94,31 @@ return {
         },
 
         Components = {
-            [1] = 'head',
-            [2] = 'head',
-            [3] = 'chest',
-            [4] = 'legs',
-            [5] = 'back',
-            [6] = 'feet',
-            [7] = 'chest',
-            [8] = 'chest',
-            [9] = 'chest',
-            [10] = 'chest',
-            [11] = 'chest',
+            [1] = { region = 'head', keep = { 2 } },
+            [2] = { region = 'head', keep = {} },
+            [3] = { region = 'chest' },
+            [4] = { region = 'legs' },
+            [5] = { region = 'back', hideHead = true },
+            [6] = { region = 'feet' },
+            [7] = { region = 'chest', hideHead = true },
+            [8] = { region = 'chest', hideHead = true },
+            [9] = { region = 'chest', hideHead = true },
+            [10] = { region = 'chest' },
+            [11] = { region = 'chest', hideHead = true },
         },
 
         PedProps = {
-            [0] = 'head',
-            [1] = 'head',
-            [2] = 'head',
-            [6] = 'leftWrist',
-            [7] = 'rightWrist',
+            [0] = { region = 'head', keep = { 2 } },
+            [1] = { region = 'head', keep = { 2 } },
+            [2] = { region = 'head', keep = { 2 } },
+            [6] = { region = 'leftWrist', pose = 'wrist' },
+            [7] = { region = 'rightWrist', pose = 'wrist' },
         },
+
+        Poses = {
+            wrist = { dict = 'anim@heists@ornate_bank@grab_cash', clip = 'grab', flag = 49, phase = 0.5 },
+        },
+
+        HeadCover = { Lift = 0.136, Width = 0.12, Depth = 0.15, Height = 0.315 },
     },
 }

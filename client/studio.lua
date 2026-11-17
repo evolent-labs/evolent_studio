@@ -4,6 +4,7 @@ local config = require 'config'
 local look = require 'client.look'
 local net = require 'shared.net'
 local nui = require 'client.nui'
+local outfit = require 'client.outfit'
 local queue = require 'client.queue'
 local studioSettings = require 'shared.settings'
 local shoot = require 'client.shoot'
@@ -19,6 +20,7 @@ local CAMERA_SMOOTHING = 14.0
 local PLACE_LOAD_TIMEOUT_MS = 5000
 local COLLISION_TIMEOUT_MS = 5000
 local PANEL_OFFSET = { x = 0.288, y = 0.0, scale = 1.7 }
+local SHOOTING_LOD_SCALE = 1.0
 local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower' }
 local BACKDROP_COLOURS = {
     green = { 0, 255, 0 },
@@ -61,6 +63,7 @@ local function newSession(data, ped)
             low = nil,
             high = nil,
             turn = 0.0,
+            hidesHead = false,
             spawnCount = 0,
             isAircraft = false,
             pose = nil,
@@ -250,6 +253,10 @@ local function runFrameLoop(session)
             BusyspinnerOff()
         end
 
+        if session.isShooting then
+            OverrideLodscaleThisFrame(SHOOTING_LOD_SCALE)
+        end
+
         look.holdClock(session)
 
         local isOnLocation = studioSettings.isOnLocation(session.settings)
@@ -261,6 +268,7 @@ local function runFrameLoop(session)
         else
             local backdrop = session.scene.backdrop or (session.scene.isKeyed and 'green' or 'dark')
             drawBackdrop(session.scene.studioCentre, BACKDROP_COLOURS[backdrop])
+            outfit.coverHead(session, BACKDROP_COLOURS[backdrop])
         end
 
         if GetGameTimer() > nextWorldRefresh then

@@ -23,6 +23,7 @@ local POSITION_STEP = 0.0005
 local HEADING_STEP = 0.01
 local WINDOW_COUNT = 4
 local NEON_SIDES = 4
+local SUBJECT_LOD_DISTANCE = 10000
 
 local FLOOR_MODELS = { `stt_prop_stunt_bblock_huge_01`, `stt_prop_stunt_bblock_lrg1` }
 local TINT_INDEX = { none = 0, light = 3, dark = 2, limo = 5, black = 1 }
@@ -556,6 +557,7 @@ function car.spawn(session, model)
 
     FreezeEntityPosition(vehicle, true)
     SetEntityCollision(vehicle, false, false)
+    SetEntityLodDist(vehicle, SUBJECT_LOD_DISTANCE)
     SetVehicleModKit(vehicle, 0)
     SetVehicleDirtLevel(vehicle, 0.0)
     SetVehicleEngineOn(vehicle, false, true, true)
@@ -571,6 +573,7 @@ function car.spawn(session, model)
     carState.low = nil
     carState.high = nil
     carState.turn = 0.0
+    carState.hidesHead = false
     carState.pose = nil
     carState.rest = nil
     carState.isSettling = false
@@ -605,10 +608,19 @@ function car.isCurrentSpawn(session, spawn)
     return not state.isStale(session) and session.car.spawnCount == spawn
 end
 
+---@class StudioSubject
+---@field kind string
+---@field name string
+---@field hash integer
+---@field low? vector3
+---@field high? vector3
+---@field turn? number
+---@field hidesHead? boolean
+
 ---Puts a prop or a person in the studio in place of the subject that is there.
 ---@param session StudioSession
 ---@param entity integer
----@param subject { kind: string, name: string, hash: integer, low?: vector3, high?: vector3, turn?: number }
+---@param subject StudioSubject
 function car.swap(session, entity, subject)
     local carState = session.car
 
@@ -624,6 +636,7 @@ function car.swap(session, entity, subject)
     carState.low = subject.low
     carState.high = subject.high
     carState.turn = subject.turn or 0.0
+    carState.hidesHead = subject.hidesHead == true
     carState.pose = nil
     carState.goal = nil
     carState.rest = nil
@@ -631,6 +644,7 @@ function car.swap(session, entity, subject)
     carState.isAircraft = false
     session.cache.carKey = nil
 
+    SetEntityLodDist(entity, SUBJECT_LOD_DISTANCE)
     car.place(session, true)
 end
 
