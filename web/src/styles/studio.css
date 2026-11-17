@@ -754,6 +754,12 @@
   stroke-width: 1.5;
 }
 
+.sbox i.fit.square {
+  width: 26px;
+  height: 26px;
+  border-style: solid;
+}
+
 .sbox i.dash {
   border-style: dashed;
 }

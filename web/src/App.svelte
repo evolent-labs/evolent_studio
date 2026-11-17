@@ -13,7 +13,7 @@
   import Inspector from './views/studio/Inspector.svelte';
   import Stage from './views/studio/Stage.svelte';
   import TestCard from './views/studio/TestCard.svelte';
-  import { onScreen, preview } from './lib/look';
+  import { hugs, onScreen, preview } from './lib/look';
 
   const inGame = typeof GetParentResourceName === 'function';
 
@@ -181,7 +181,7 @@
       return;
     }
 
-    if (button === 2 && backdrop && studio.settings.frame !== 'fit') {
+    if (button === 2 && backdrop && !hugs(studio.settings.frame)) {
       current.mode = dragMode = 'place';
       current.placeX = studio.settings.carDX;
       current.placeY = studio.settings.carDY;
@@ -299,7 +299,7 @@
     if (!event.deltaY || studio.locked) return;
 
     if (backdrop) {
-      const most = studio.settings.frame === 'fit' ? 100 : 150;
+      const most = hugs(studio.settings.frame) ? 100 : 150;
       const carSize = Math.max(40, Math.min(most, studio.settings.carSize + (event.deltaY > 0 ? -2 : 2)));
       if (carSize !== studio.settings.carSize) studio.change({ carSize }, true);
       return;
@@ -401,7 +401,7 @@
         {:else}
           <span class="hint chipglass">Drag to turn</span>
           <span class="hint chipglass">{backdrop ? `Scroll to size the ${studio.word}` : 'Scroll to zoom'}</span>
-          {#if backdrop && studio.settings.frame !== 'fit'}<span class="hint chipglass">Right drag to move the {studio.word}</span>{/if}
+          {#if backdrop && !hugs(studio.settings.frame)}<span class="hint chipglass">Right drag to move the {studio.word}</span>{/if}
         {/if}
         {#if inStudio && !studio.locked}<span class="hint chipglass">Click a part to change it</span>{/if}
       </div>

@@ -31,7 +31,7 @@ studioSettings.SHADOWS = setOf({ 'soft', 'contact', 'cast' })
 studioSettings.TINTS = setOf({ 'none', 'light', 'dark', 'limo', 'black' })
 studioSettings.FILTERS = setOf({ 'none', 'vivid', 'faded', 'contrast', 'dark', 'bw', 'vignette' })
 studioSettings.BACKGROUNDS = setOf({ 'none', 'solid', 'linear', 'radial', 'studio', 'image' })
-studioSettings.FRAMES = setOf({ 'fit', 'custom', '16:9', '3:2', '4:3', '1:1', '4:5' })
+studioSettings.FRAMES = setOf({ 'fit', 'icon', 'custom', '16:9', '3:2', '4:3', '1:1', '4:5' })
 studioSettings.INDICATORS = setOf({ 'off', 'left', 'right', 'both' })
 studioSettings.WEIGHTS = setOf({ 400, 600, 800 })
 

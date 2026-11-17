@@ -13,7 +13,7 @@ export type Text = {
   on?: boolean;
 };
 export type Img = { src: string; x: number; y: number; size: number; alpha: number; back: boolean; on?: boolean };
-export type Shape = 'fit' | '16:9' | '3:2' | '4:3' | '1:1' | '4:5' | 'custom';
+export type Shape = 'fit' | 'icon' | '16:9' | '3:2' | '4:3' | '1:1' | '4:5' | 'custom';
 export type Look = {
   bg: 'none' | 'solid' | 'linear' | 'radial' | 'studio' | 'image';
   bgImage: string;
@@ -136,6 +136,7 @@ export async function picturesFor(look: Look) {
 
 export const SHAPE_NAMES: Record<string, string> = {
   fit: 'Fits the car',
+  icon: 'Icon',
   '16:9': 'Wide',
   '3:2': 'Photo',
   '4:3': 'Classic',
@@ -154,8 +155,15 @@ export function fitScale(frame: Rect, maxWidth: number) {
   return Math.min(1, maxWidth / frame.w, Math.sqrt((maxWidth * maxWidth) / 2.8 / (frame.w * frame.h)));
 }
 
+export const hugs = (frame: string) => frame === 'fit' || frame === 'icon';
+
 export function frameFor(car: Rect, look: Look): Rect {
   const size = Math.max(0.3, Math.min(1.5, look.carSize / 100));
+
+  if (look.frame === 'icon') {
+    const side = Math.max(car.w, car.h) / Math.min(1, size);
+    return { x: car.x + car.w / 2 - side / 2, y: car.y + car.h / 2 - side / 2, w: side, h: side };
+  }
 
   if (look.frame === 'fit') {
     const w = car.w / Math.min(1, size);

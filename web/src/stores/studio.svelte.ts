@@ -1,5 +1,5 @@
 import { nui } from '../lib/nui';
-import type { Img, Look, Text } from '../lib/look';
+import { hugs, type Img, type Look, type Text } from '../lib/look';
 import { angleOf, DEFAULTS, settingsOf } from './defaults';
 import type { OpenMessage } from './protocol';
 import { queue } from './queue.svelte';
@@ -191,7 +191,7 @@ class Studio {
 
   setFrame(frame: Look['frame']) {
     const size = this.settings.carSize;
-    const carSize = frame === 'fit' ? Math.min(100, Math.max(size, 90)) : Math.min(size, 80);
+    const carSize = hugs(frame) ? Math.min(100, Math.max(size, 90)) : Math.min(size, 80);
     this.change({ frame, carSize }, true);
   }
 

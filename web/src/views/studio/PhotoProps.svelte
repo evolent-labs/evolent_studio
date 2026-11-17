@@ -3,8 +3,8 @@
   import { shot, studio } from '../../stores';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
-  import { shapeName } from '../../lib/look';
-  import { CAR_SPOTS, OWN_SIDES, SHAPES, SIZES, capital, signed, type Side } from './options';
+  import { hugs, shapeName } from '../../lib/look';
+  import { CAR_SPOTS, ICON_SIZES, OWN_SIDES, SHAPES, SIZES, capital, signed, type Side } from './options';
 
   const settings = $derived(studio.settings);
   const real = $derived(settings.place !== 'green');
@@ -65,6 +65,14 @@
     shot.test = null;
   }
 
+  const snug = $derived(hugs(settings.frame));
+  const sizes = $derived(settings.frame === 'icon' ? SIZES.filter((size) => ICON_SIZES.includes(size.value)) : SIZES);
+
+  function makeIcon() {
+    studio.change({ frame: 'icon', carSize: 88, width: settings.width === 1024 ? 1024 : 512 }, true);
+    shot.test = null;
+  }
+
   function setSharpness(value: number) {
     studio.change(isVehicle ? { sharp: value } : { itemSharp: value }, true);
   }
@@ -84,7 +92,14 @@
     <span class="sbox"><i class="dash" style="width:30px;height:{Math.max(8, Math.min(30, (30 * settings.frameH) / settings.frameW))}px"></i></span>
     <span class="tname">Your own size</span>
   </button>
+  <button type="button" class="shape own" class:on={settings.frame === 'icon'} disabled={real} onclick={makeIcon}>
+    <span class="sbox"><i class="fit square"><Icon name={studio.icon} /></i></span>
+    <span class="tname">Icon</span>
+  </button>
 </div>
+{#if !real && settings.frame === 'icon'}
+  <p class="quiet">A square picture with the {word} in the middle and the same room on every side, as inventories and menus show it.</p>
+{/if}
 {#if !real && settings.frame === 'custom'}
   <div class="sizerow">
     {#each OWN_SIDES as side, n (side.value)}
@@ -105,9 +120,9 @@
 {#if real}<p class="quiet">A photo in a real place is the whole screen, as you see it.</p>{/if}
 {#if !real}
   <div class="sliders">
-    <Range label="{capital(word)} size" value={settings.carSize} min={40} max={settings.frame === 'fit' ? 100 : 150} text="{settings.carSize}%" onchange={(carSize) => studio.change({ carSize }, true)} />
+    <Range label="{capital(word)} size" value={settings.carSize} min={40} max={snug ? 100 : 150} text="{settings.carSize}%" onchange={(carSize) => studio.change({ carSize }, true)} />
   </div>
-  {#if settings.frame !== 'fit'}
+  {#if !snug}
     <span class="plab">{capital(word)} in the photo</span>
     <div class="opts three">
       {#each CAR_SPOTS as spot (spot.value)}
@@ -128,7 +143,7 @@
 {#if real || settings.frame !== 'custom'}
   <span class="plab">Picture size</span>
   <div class="opts">
-    {#each SIZES as size (size.value)}
+    {#each sizes as size (size.value)}
       <button type="button" class="opt sized" class:on={settings.width === size.value} onclick={() => pickWidth(size.value)}><b>{size.label}</b><span>{size.value} px</span></button>
     {/each}
   </div>

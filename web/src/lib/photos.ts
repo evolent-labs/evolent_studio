@@ -266,8 +266,18 @@ function findCarBounds(mask: Mask, what = 'vehicle'): Rect {
   return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
 }
 
+function iconLayout(frame: Rect, side: number): Layout {
+  const room = Math.max(frame.w, side);
+  const grown = { x: frame.x - (room - frame.w) / 2, y: frame.y - (room - frame.h) / 2, w: room, h: room };
+
+  return { frame: grown, scale: side / room, outW: side, outH: side };
+}
+
 function layoutFor(car: Rect, look: Look | undefined, maxWidth: number): Layout {
   const frame = frameFor(car, look || ({ frame: 'fit', carSize: 94 } as Look));
+
+  if (look?.frame === 'icon') return iconLayout(frame, maxWidth || 512);
+
   const own = look?.frame === 'custom';
   let scale: number;
 
@@ -648,7 +658,7 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
   keepCarOnly(mask, box);
 
   const seen = findCarBounds(mask);
-  const car = boxRect(box, width, height) ?? seen;
+  const car = look?.frame === 'icon' ? seen : (boxRect(box, width, height) ?? seen);
   const layout = layoutFor(car, look, maxWidth);
   const crop = cropAround(union(car, seen), width, height);
   const cars = images.map((image) => cutOut(image, mask, crop, layout));
@@ -732,7 +742,7 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   keepCarOnly(mask, box);
 
   const seen = findCarBounds(mask, 'subject');
-  const subject = boxRect(box, width, height) ?? seen;
+  const subject = look?.frame === 'icon' ? seen : (boxRect(box, width, height) ?? seen);
   const layout = layoutFor(subject, look, maxWidth);
   const crop = cropAround(union(subject, seen), width, height);
   const cutout = cutOut(image, mask, crop, layout);

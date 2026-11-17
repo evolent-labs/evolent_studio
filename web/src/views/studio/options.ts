@@ -25,6 +25,7 @@ export const CAR_SPOTS: Option<number>[] = [
   { value: 50, label: 'Middle' },
   { value: 100, label: 'Bottom' },
 ];
+export const ICON_SIZES = [512, 1024];
 export const SIZES: Option<number>[] = [
   { value: 512, label: 'Small' },
   { value: 640, label: 'Medium' },
