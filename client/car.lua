@@ -580,6 +580,7 @@ function car.spawn(session, model)
     carState.isAircraft = util.isTrue(IsThisModelAPlane(hash)) or util.isTrue(IsThisModelAHeli(hash))
     session.cache.carKey = nil
 
+    camera.usePreset(session, nil)
     car.applySettings(session)
     car.paintPreview(session)
     car.settle(session)
@@ -616,6 +617,7 @@ end
 ---@field high? vector3
 ---@field turn? number
 ---@field hidesHead? boolean
+---@field camera? table
 
 ---Puts a prop or a person in the studio in place of the subject that is there.
 ---@param session StudioSession
@@ -645,6 +647,7 @@ function car.swap(session, entity, subject)
     session.cache.carKey = nil
 
     SetEntityLodDist(entity, SUBJECT_LOD_DISTANCE)
+    camera.usePreset(session, subject.camera)
     car.place(session, true)
 end
 

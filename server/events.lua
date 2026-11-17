@@ -14,6 +14,8 @@ local MAX_STYLES = 30
 local MAX_PLACES = 50
 local MAX_ADDONS = 500
 local MAX_PROPS = 500
+local MAX_CAMERAS = 64
+local SLOT_KINDS = { prop = subjects.PED_PROPS, component = subjects.COMPONENTS }
 local MAX_FAILED = 500
 local MAX_COORDINATE = 100000
 local MAX_UPLOAD_LENGTH = 3000000
@@ -63,6 +65,7 @@ RegisterCommand(config.Command, function(playerId, args)
         limitKb = config.MaxLayerKB,
         model = util.isValidModel(model) and model or nil,
         places = kvp.load('places'),
+        cameras = kvp.load('cameras'),
         styles = loadStyles(),
         images = config.Images,
         upload = uploads.view(),
@@ -417,6 +420,32 @@ net.onAdmin('prop:add', function(_, model)
 
     props[model] = true
     kvp.save('props', props)
+end)
+
+net.onAdmin('camera:save', function(playerId, key, input)
+    local gender, slotKind, slot = tostring(key or ''):match('^(%l+):(%l+):(%d+)$')
+    local slots = SLOT_KINDS[slotKind]
+
+    if not subjects.GENDERS[gender] or not slots or not slots[tonumber(slot)] then
+        return
+    end
+
+    local cameras = kvp.load('cameras')
+
+    if type(input) == 'table' then
+        if not cameras[key] and util.count(cameras) >= MAX_CAMERAS then
+            return
+        end
+
+        local camera = studioSettings.sanitize(input)
+
+        cameras[key] = { rot = camera.rot, height = camera.height, fov = camera.fov, distance = camera.distance }
+    else
+        cameras[key] = nil
+    end
+
+    kvp.save('cameras', cameras)
+    net.sendLarge(playerId, 'cameras', cameras)
 end)
 
 local function readSubject(kind, name)

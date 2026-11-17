@@ -50,6 +50,7 @@ local function newSession(data, ped)
     return {
         settings = studioSettings.sanitize(data.studio),
         places = type(data.places) == 'table' and data.places or {},
+        cameras = type(data.cameras) == 'table' and data.cameras or {},
         primary = studioSettings.DEFAULT_PRIMARY,
         secondary = studioSettings.DEFAULT_SECONDARY,
         isShooting = false,
@@ -78,6 +79,7 @@ local function newSession(data, ped)
             reach = nil,
             panel = { x = PANEL_OFFSET.x, y = PANEL_OFFSET.y, scale = PANEL_OFFSET.scale },
             skipSmoothing = false,
+            usual = nil,
             hasDof = false,
             box = nil,
             footprint = nil,
@@ -374,6 +376,7 @@ net.on('open', function(data)
         garages = garageList(),
         places = session.places,
         styles = data.styles,
+        cameras = session.cameras,
         images = data.images,
         upload = data.upload,
     })

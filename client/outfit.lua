@@ -59,6 +59,23 @@ local function regionOf(category)
     return category and config.Clothes.Regions[category.region]
 end
 
+---The name a camera of a clothing category is saved under.
+---@param gender string
+---@param isProp boolean
+---@param slot integer
+---@return string
+function outfit.cameraKey(gender, isProp, slot)
+    return ('%s:%s:%d'):format(gender, isProp and 'prop' or 'component', slot)
+end
+
+local function presetOf(session, piece)
+    local cameras = session.cameras
+    local otherGender = piece.gender == 'male' and 'female' or 'male'
+
+    return cameras[outfit.cameraKey(piece.gender, piece.isProp, piece.slot)]
+        or cameras[outfit.cameraKey(otherGender, piece.isProp, piece.slot)]
+end
+
 local function waitUntil(isDone, timeoutMs)
     local deadline = GetGameTimer() + timeoutMs
 
@@ -356,6 +373,7 @@ function outfit.spawn(session, name)
         high = high,
         turn = tonumber(region.turn) or 0.0,
         hidesHead = category.hideHead == true,
+        camera = presetOf(session, piece),
     })
     nui.send('subject', { kind = 'clothing', name = name })
 

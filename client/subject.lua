@@ -102,6 +102,33 @@ nui.on('clothes:count', function(data, cb)
     end)
 end)
 
+nui.onStudioAction('camera:save', function(session, data)
+    local slots = data.isProp == true and subjects.PED_PROPS or subjects.COMPONENTS
+    local slot = math.floor(tonumber(data.slot) or -1)
+
+    if not subjects.GENDERS[data.gender] or not slots[slot] then
+        return
+    end
+
+    local settings = session.settings
+    local camera
+
+    if data.keep == true then
+        camera = { rot = settings.rot, height = settings.height, fov = settings.fov, distance = settings.distance }
+    end
+
+    net.send('camera:save', outfit.cameraKey(data.gender, data.isProp == true, slot), camera)
+end)
+
+net.on('cameras', function(cameras)
+    local session = state.session
+
+    if session and type(cameras) == 'table' then
+        session.cameras = cameras
+        nui.send('cameras', { cameras = cameras })
+    end
+end)
+
 nui.on('prop:add', function(data, cb)
     local model = type(data) == 'table' and util.modelName(data.model) or ''
 

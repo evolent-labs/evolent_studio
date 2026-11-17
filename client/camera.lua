@@ -21,6 +21,7 @@ local GROUND_RAY_LENGTH = 500.0
 local WHOLE_SCREEN = { 0.0, 0.0, 1.0, 1.0 }
 local GLIDING = { 'height', 'fov', 'distance', 'shiftX', 'shiftY', 'steer' }
 local UP = vector3(0.0, 0.0, 1.0)
+local PRESET_KEYS = { 'rot', 'height', 'fov', 'distance' }
 
 local function dot(a, b)
     return a.x * b.x + a.y * b.y + a.z * b.z
@@ -87,6 +88,39 @@ function camera.keepActive(handle)
         SetCamActive(handle, true)
         RenderScriptCams(true, false, 0, true, true)
     end
+end
+
+---Uses the saved camera of a clothing category, or goes back to the camera from before one was used.
+---@param session StudioSession
+---@param preset? table
+function camera.usePreset(session, preset)
+    local cameraState, settings = session.camera, session.settings
+
+    if not preset and not cameraState.usual then
+        return
+    end
+
+    if preset then
+        if not cameraState.usual then
+            cameraState.usual = {}
+
+            for _, key in ipairs(PRESET_KEYS) do
+                cameraState.usual[key] = settings[key]
+            end
+        end
+
+        for _, key in ipairs(PRESET_KEYS) do
+            settings[key] = tonumber(preset[key]) or settings[key]
+        end
+    else
+        for _, key in ipairs(PRESET_KEYS) do
+            settings[key] = cameraState.usual[key]
+        end
+
+        cameraState.usual = nil
+    end
+
+    nui.send('camera', { rot = settings.rot, height = settings.height, fov = settings.fov, distance = settings.distance })
 end
 
 function camera.viewOf(session)
