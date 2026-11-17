@@ -478,6 +478,27 @@ function softened(data: Uint8ClampedArray, width: number, height: number) {
   return soft;
 }
 
+const SMOOTH_UP_TO = 512;
+
+function smoothEdges(surface: Surface, look?: Look) {
+  const { width, height } = surface.canvas;
+  if (look?.smooth !== 'on' || Math.max(width, height) > SMOOTH_UP_TO) return;
+
+  const image = surface.context.getImageData(0, 0, width, height);
+  const data = image.data;
+  const soft = softened(data, width, height);
+
+  for (let o = 0; o < data.length; o += 4) {
+    const wider = soft[o + 3];
+    if (wider <= data[o + 3] / 255) continue;
+
+    for (let n = 0; n < 3; n++) data[o + n] = soft[o + n] / wider;
+    data[o + 3] = wider * 255;
+  }
+
+  surface.context.putImageData(image, 0, 0);
+}
+
 function sharpen(surface: Surface, strength: number) {
   const amount = (clamp(strength || 0, 0, 100) / 100) * SHARPEST;
   if (amount <= 0) return;
@@ -673,7 +694,10 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
   const crop = cropAround(union(car, seen), width, height);
   const cars = images.map((image) => cutOut(image, mask, crop, layout));
 
-  for (const layer of cars) sharpen(layer, look?.sharp ?? 0);
+  for (const layer of cars) {
+    smoothEdges(layer, look);
+    sharpen(layer, look?.sharp ?? 0);
+  }
 
   const result = {} as Layers;
   result.fix = fixOf(look);
@@ -757,6 +781,7 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   const crop = cropAround(union(subject, seen), width, height);
   const cutout = cutOut(image, mask, crop, layout);
 
+  smoothEdges(cutout, look);
   sharpen(cutout, look?.itemSharp ?? 0);
 
   if (!look || plain(look)) return finish(cutout, fix, look, limit);
