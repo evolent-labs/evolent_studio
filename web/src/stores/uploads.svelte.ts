@@ -26,6 +26,14 @@ class Uploads {
     return this.config.service !== 'off' && this.config.hasToken;
   }
 
+  get photos() {
+    return [
+      ...fleet.photos.map((photo) => ({ key: photo.id, url: photo.url, save: () => this.one(photo.id) })),
+      ...props.photos.map((row) => ({ key: keyOf('prop', row.id), url: row.url, save: () => this.image('prop', row.id) })),
+      ...clothes.photos.map((row) => ({ key: keyOf('clothing', row.id), url: row.url, save: () => this.image('clothing', row.id) })),
+    ];
+  }
+
   use(config: unknown) {
     if (config && typeof config === 'object') this.config = config as Upload;
   }
@@ -82,7 +90,7 @@ class Uploads {
   async all(again: boolean) {
     if (this.progress) return;
 
-    const list = fleet.photos.filter((photo) => again || !photo.url);
+    const list = this.photos.filter((photo) => again || !photo.url);
     this.progress = { done: 0, total: list.length };
     this.error = '';
 
@@ -90,7 +98,7 @@ class Uploads {
       for (const photo of list) {
         if (!session.open) break;
 
-        const why = await this.one(photo.id);
+        const why = await photo.save();
         if (why && STOPS.test(why)) break;
 
         this.progress = { done: this.progress.done + 1, total: list.length };
