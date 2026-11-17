@@ -57,6 +57,7 @@ export const DEFAULTS: Settings = {
   carY: 50,
   carDX: 0,
   carDY: 0,
+  lossless: 'off',
   shadow: 0,
   shadowSoft: 50,
   shadowWide: 100,

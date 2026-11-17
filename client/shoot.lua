@@ -1,4 +1,5 @@
 local car = require 'client.car'
+local config = require 'config'
 local nui = require 'client.nui'
 local studioSettings = require 'shared.settings'
 local state = require 'client.state'
@@ -149,6 +150,7 @@ function shoot.shoot(session, model, onLayer)
         model = model,
         box = session.camera.box,
         foot = session.camera.footprint,
+        limit = config.MaxLayerKB,
     })
 
     if not state.isStale(session) then
@@ -221,6 +223,7 @@ function shoot.shootImage(session, key, onLayer)
         model = key,
         box = session.camera.box,
         foot = session.camera.footprint,
+        limit = config.MaxLayerKB,
     })
 
     if not state.isStale(session) then

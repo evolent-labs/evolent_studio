@@ -191,6 +191,7 @@ function studioSettings.sanitize(input, fallback)
         carY = clamp(input.carY, 0, 100, 50),
         carDX = clamp(input.carDX, -60, 60, 0, 0.1),
         carDY = clamp(input.carDY, -60, 60, 0, 0.1),
+        lossless = toggle(input.lossless, 'on', 'off'),
 
         bg = oneOf(input.bg, studioSettings.BACKGROUNDS, 'none'),
         bgImage = sanitizePicture(input.bgImage),

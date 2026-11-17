@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/studio.css';
-  import { shot, studio } from '../../stores';
+  import { shot, studio, uploads } from '../../stores';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
   import { hugs, shapeName } from '../../lib/look';
@@ -69,7 +69,20 @@
   const sizes = $derived(settings.frame === 'icon' ? SIZES.filter((size) => ICON_SIZES.includes(size.value)) : SIZES);
 
   function makeIcon() {
-    studio.change({ frame: 'icon', carSize: 88, width: settings.width === 1024 ? 1024 : 512 }, true);
+    studio.change(
+      {
+        frame: 'icon',
+        carSize: 88,
+        width: settings.width === 1024 ? 1024 : 512,
+        bg: 'none',
+        shadow: 0,
+        reflect: 0,
+        lossless: 'on',
+        texts: settings.texts.map((text) => ({ ...text, on: false })),
+        images: settings.images.map((image) => ({ ...image, on: false })),
+      },
+      true,
+    );
     shot.test = null;
   }
 
@@ -98,7 +111,7 @@
   </button>
 </div>
 {#if !real && settings.frame === 'icon'}
-  <p class="quiet">A square picture with the {word} in the middle and the same room on every side, as inventories and menus show it.</p>
+  <p class="quiet">A square picture with the {word} in the middle and the same room on every side, as inventories and menus show it. One click also makes the background see-through, turns the floor, texts and pictures off and saves without loss.</p>
 {/if}
 {#if !real && settings.frame === 'custom'}
   <div class="sizerow">
@@ -147,6 +160,27 @@
       <button type="button" class="opt sized" class:on={settings.width === size.value} onclick={() => pickWidth(size.value)}><b>{size.label}</b><span>{size.value} px</span></button>
     {/each}
   </div>
+{/if}
+{#if !real}
+  <div class="prows">
+    <div class="carrow">
+      <span>Save without loss</span>
+      <div class="seg">
+        <button type="button" class:on={settings.lossless !== 'on'} onclick={() => studio.change({ lossless: 'off' }, true)}>Off</button>
+        <button type="button" class:on={settings.lossless === 'on'} onclick={() => studio.change({ lossless: 'on' }, true)}>On</button>
+      </div>
+    </div>
+    {#if uploads.config.service !== 'off'}
+      <div class="carrow">
+        <span>File type of saved files</span>
+        <div class="seg">
+          <button type="button" class:on={uploads.config.format !== 'png'} onclick={() => uploads.set({ format: 'webp' })}>WebP</button>
+          <button type="button" class:on={uploads.config.format === 'png'} onclick={() => uploads.set({ format: 'png' })}>PNG</button>
+        </div>
+      </div>
+    {/if}
+  </div>
+  <p class="quiet">Keeps every pixel as it was cut out, in a lossless WebP that is a few times bigger. A picture over the size limit is saved the usual way. {uploads.config.service === 'off' ? 'Turn on Save pictures in Settings to get .png or .webp files.' : ''}</p>
 {/if}
 <div class="sliders">
   <Range label="Sharpness" value={sharpness} min={0} max={100} text={sharpness ? `${sharpness}%` : 'Off'} onchange={setSharpness} />

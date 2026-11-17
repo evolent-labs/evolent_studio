@@ -29,6 +29,7 @@ export type Look = {
   carY: number;
   carDX: number;
   carDY: number;
+  lossless: 'off' | 'on';
   shadow: number;
   shadowSoft: number;
   shadowWide: number;

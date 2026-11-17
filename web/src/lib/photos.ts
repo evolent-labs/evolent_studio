@@ -89,6 +89,7 @@ type Scene = {
   foot?: number[][];
   width: number;
   height: number;
+  limit?: number;
 };
 
 const GRID_W = 256;
@@ -602,7 +603,16 @@ function correctPixels(data: Uint8ClampedArray, fix: Fix) {
   }
 }
 
-async function composeOutput(cars: Surface[], look: Look, { car, layout, name, model, foot, width, height }: Scene, fix?: Fix) {
+function encode(canvas: HTMLCanvasElement, look?: Look, limit?: number) {
+  if (look?.lossless === 'on') {
+    const exact = canvas.toDataURL('image/webp', 1);
+    if (!limit || imageKb(exact) <= limit) return exact;
+  }
+
+  return canvas.toDataURL('image/webp', 0.95);
+}
+
+async function composeOutput(cars: Surface[], look: Look, { car, layout, name, model, foot, width, height, limit }: Scene, fix?: Fix) {
   await Promise.all([fontsFor(look), picturesFor(look)]);
 
   const { frame, scale, outW, outH } = layout;
@@ -640,11 +650,11 @@ async function composeOutput(cars: Surface[], look: Look, { car, layout, name, m
     stackLayers(out.data, backPixels, stack);
     if (fix) correctPixels(out.data, fix);
     layer.context.putImageData(out, 0, 0);
-    return layer.canvas.toDataURL('image/webp', 0.95);
+    return encode(layer.canvas, look, limit);
   });
 }
 
-async function cut(shots: Shots, maxWidth: number, model: string, box?: number[], foot?: number[][]): Promise<Layers> {
+async function cut(shots: Shots, maxWidth: number, model: string, box?: number[], foot?: number[][], limit?: number): Promise<Layers> {
   if (!shots.white) throw new Error('The white backdrop shot is missing');
 
   const images = await Promise.all(KEYS.map((key) => load(shots[key])));
@@ -669,8 +679,8 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
   result.fix = fixOf(look);
 
   const webps = !look || plain(look)
-    ? cars.map((layer) => layer.canvas.toDataURL('image/webp', 0.95))
-    : await composeOutput(cars, look, { car, layout, name: chosen?.name || model, model, foot, width, height });
+    ? cars.map((layer) => encode(layer.canvas, look, limit))
+    : await composeOutput(cars, look, { car, layout, name: chosen?.name || model, model, foot, width, height, limit });
 
   webps.forEach((webp, n) => (result[KEYS[n]] = webp));
 
@@ -716,17 +726,17 @@ async function keep(shots: Layers, maxWidth: number, model: string): Promise<Lay
 
 const nameIn = (key: string) => key.slice(key.indexOf(':') + 1);
 
-function finish(surface: Surface, fix?: Fix) {
+function finish(surface: Surface, fix?: Fix, look?: Look, limit?: number) {
   if (fix) {
     const data = surface.context.getImageData(0, 0, surface.canvas.width, surface.canvas.height);
     correctPixels(data.data, fix);
     surface.context.putImageData(data, 0, 0);
   }
 
-  return surface.canvas.toDataURL('image/webp', 0.95);
+  return encode(surface.canvas, look, limit);
 }
 
-async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][]) {
+async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][], limit?: number) {
   if (!shots.white) throw new Error('The white backdrop shot is missing');
 
   const [image, white] = await Promise.all([load(shots.black), load(shots.white)]);
@@ -749,9 +759,9 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
 
   sharpen(cutout, look?.itemSharp ?? 0);
 
-  if (!look || plain(look)) return finish(cutout, fix);
+  if (!look || plain(look)) return finish(cutout, fix, look, limit);
 
-  const scene = { car: subject, layout, name: chosen?.name || nameIn(key), model: nameIn(key), foot, width, height };
+  const scene = { car: subject, layout, name: chosen?.name || nameIn(key), model: nameIn(key), foot, width, height, limit };
   const [webp] = await composeOutput([cutout], look, scene, fix);
 
   return webp;
@@ -910,12 +920,12 @@ export function listenForJobs() {
     if (request.action === 'cut') {
       const cutting = request.scene
         ? keep(request.shots, request.width, model)
-        : cut(request.shots, request.width, model, request.box, request.foot);
+        : cut(request.shots, request.width, model, request.box, request.foot, request.limit);
       job = cutting.then((layers) => ({ layers }));
     } else if (request.action === 'cutImage') {
       const cutting = request.scene
         ? keepImage(request.shots, request.width, model)
-        : cutImage(request.shots, request.width, model, request.box, request.foot);
+        : cutImage(request.shots, request.width, model, request.box, request.foot, request.limit);
       job = cutting.then((image) => ({ image }));
     } else if (request.action === 'paint') {
       job = paint(request.key, request.layers, request.primary, request.secondary).then(({ image }) => ({ image }));
