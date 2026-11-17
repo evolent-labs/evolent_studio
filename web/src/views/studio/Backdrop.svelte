@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/studio.css';
-  import { fleet, shot, studio } from '../../stores';
+  import { nameOf, shot, studio } from '../../stores';
   import { gameTexture } from '../../lib/glass';
   import {
     fontsFor,
@@ -200,8 +200,8 @@
       look.vignette,
       look.texts,
       look.images,
-      studio.model,
-      fleet.nameOf(studio.model),
+      studio.key,
+      nameOf(studio.key),
       picturesLoaded(),
       fontsLoaded,
     ]);
@@ -290,8 +290,8 @@
       for (let i = 0; i < n; i++) if (grid[i] && keep[i]) count++;
       const cells = Math.max(1, (only[2] - only[0]) * (only[3] - only[1]) * n);
       const fill = count / cells;
-      if (usualModel !== studio.model) {
-        usualModel = studio.model;
+      if (usualModel !== studio.key) {
+        usualModel = studio.key;
         usual = 0;
       }
       if (usual && Math.abs(fill - usual) > usual * 0.2 + 30 / cells && odd < 4) {
@@ -367,8 +367,8 @@
         bg.ctx.fillRect(0, 0, w, h);
       }
       drawBackground(bg.ctx, whole, look);
-      const name = fleet.nameOf(studio.model);
-      const model = studio.model;
+      const name = nameOf(studio.key);
+      const model = studio.name || studio.model;
       const pictures = drawImages(back.ctx, whole, look, true);
       drawImages(front.ctx, whole, look, false);
       preview.boxes = [...pictures, ...drawTexts(back.ctx, whole, look, true, name, model)];

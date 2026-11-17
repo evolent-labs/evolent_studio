@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/queue.css';
-  import { queue, fleet } from '../../stores';
+  import { queue, nameOf } from '../../stores';
   import Icon from './Icon.svelte';
 
   const run = $derived(queue.state!);
@@ -12,7 +12,7 @@
     <div class="line">
       <div class="txt">
         <span>{run.status === 'paused' ? 'Paused' : 'Photographing now'}</span>
-        <b>{fleet.nameOf(run.current)}</b>
+        <b>{nameOf(run.current)}</b>
       </div>
       <button type="button" class="sq" aria-label={run.status === 'paused' ? 'Resume' : 'Pause'}
         onclick={() => queue.act(run.status === 'paused' ? 'resume' : 'pause')}>

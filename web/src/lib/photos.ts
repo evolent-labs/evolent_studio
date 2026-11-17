@@ -27,6 +27,7 @@ import {
 export type Fix = { bright: number; contrast: number; saturation: number; warm: number };
 export type Layers = { black: string; primary: string; secondary: string; fix?: Fix };
 type Shots = Layers & { white?: string };
+type ImageShots = { black: string; white?: string };
 
 const fixOf = (look?: Look): Fix | undefined => {
   if (!look || !corrected(look)) return undefined;
@@ -129,6 +130,50 @@ function backdropColour(data: Uint8ClampedArray, width: number, height: number, 
   });
 }
 
+function medianLevels(data: Uint8ClampedArray, samples: number[]) {
+  const counts = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+
+  for (const i of samples) {
+    for (let n = 0; n < 3; n++) counts[n][data[i * 4 + n]]++;
+  }
+
+  return counts.map((count) => {
+    let seen = 0;
+    let level = 0;
+    while (level < 255 && (seen += count[level]) * 2 < samples.length) level++;
+    return toLinear[level];
+  });
+}
+
+const BACKDROP_CHANGE_SHARE = 0.8;
+
+function backdropByChange(black: Uint8ClampedArray, white: Uint8ClampedArray, width: number, height: number) {
+  const changes = new Float32Array(Math.ceil(width / SAMPLE_STEP) * Math.ceil(height / SAMPLE_STEP));
+  const spots = new Int32Array(changes.length);
+  let count = 0;
+  let most = 0;
+
+  for (let y = 0; y < height; y += SAMPLE_STEP) {
+    for (let x = 0; x < width; x += SAMPLE_STEP) {
+      const i = y * width + x;
+      const change = lightOf(white, i) - lightOf(black, i);
+      changes[count] = change;
+      spots[count++] = i;
+      if (change > most) most = change;
+    }
+  }
+
+  if (most < MIN_BACKDROP_CONTRAST) throw new Error('The backdrop did not change colour, so the picture could not be cut out');
+
+  const backdrop: number[] = [];
+
+  for (let n = 0; n < count; n++) {
+    if (changes[n] >= most * BACKDROP_CHANGE_SHARE) backdrop.push(spots[n]);
+  }
+
+  return { dark: medianLevels(black, backdrop), light: medianLevels(white, backdrop) };
+}
+
 function exposureChange(black: Uint8ClampedArray, white: Uint8ClampedArray, width: number, height: number, range: number) {
   const solid = (i: number) => 1 - (lightOf(white, i) - lightOf(black, i)) / range > 0.7;
   const ratios: number[] = [];
@@ -149,9 +194,16 @@ function exposureChange(black: Uint8ClampedArray, white: Uint8ClampedArray, widt
   return clamp(ratios[ratios.length >> 1], 0.7, 1.4);
 }
 
-function buildMatte(black: Uint8ClampedArray, white: Uint8ClampedArray, width: number, height: number, box?: number[]): Mask {
-  const dark = backdropColour(black, width, height, box);
-  const light = backdropColour(white, width, height, box);
+function buildMatte(
+  black: Uint8ClampedArray,
+  white: Uint8ClampedArray,
+  width: number,
+  height: number,
+  box?: number[],
+  known?: { dark: number[]; light: number[] },
+): Mask {
+  const dark = known?.dark ?? backdropColour(black, width, height, box);
+  const light = known?.light ?? backdropColour(white, width, height, box);
   const darkSum = dark[0] + dark[1] + dark[2];
   const lightSum = light[0] + light[1] + light[2];
 
@@ -191,7 +243,7 @@ function keepCarOnly(mask: Mask, box?: number[]) {
   }
 }
 
-function findCarBounds(mask: Mask): Rect {
+function findCarBounds(mask: Mask, what = 'vehicle'): Rect {
   const { alpha, width, height } = mask;
   let left = width;
   let top = height;
@@ -209,7 +261,7 @@ function findCarBounds(mask: Mask): Rect {
     }
   }
 
-  if (right < 0) throw new Error('No vehicle was found in the picture');
+  if (right < 0) throw new Error(`No ${what} was found in the picture`);
 
   return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
 }
@@ -371,7 +423,20 @@ function stackLayers(out: Uint8ClampedArray, base: Uint8ClampedArray, stack: Uin
   }
 }
 
-async function composeOutput(cars: Surface[], look: Look, { car, layout, name, model, foot, width, height }: Scene) {
+function correctPixels(data: Uint8ClampedArray, fix: Fix) {
+  const colour: [number, number, number] = [0, 0, 0];
+
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+
+    for (let n = 0; n < 3; n++) colour[n] = toLinear[data[i + n]];
+    correct(colour, fix);
+
+    for (let n = 0; n < 3; n++) data[i + n] = toSrgb(colour[n]);
+  }
+}
+
+async function composeOutput(cars: Surface[], look: Look, { car, layout, name, model, foot, width, height }: Scene, fix?: Fix) {
   await Promise.all([fontsFor(look), picturesFor(look)]);
 
   const { frame, scale, outW, outH } = layout;
@@ -406,6 +471,7 @@ async function composeOutput(cars: Surface[], look: Look, { car, layout, name, m
     const stack = mirrors ? [mirrors[n], carPixels[n], frontPixels] : [carPixels[n], frontPixels];
     const out = layer.context.createImageData(outW, outH);
     stackLayers(out.data, backPixels, stack);
+    if (fix) correctPixels(out.data, fix);
     layer.context.putImageData(out, 0, 0);
     return layer.canvas.toDataURL('image/webp', 0.95);
   });
@@ -484,6 +550,70 @@ async function keep(shots: Layers, maxWidth: number, model: string): Promise<Lay
 
   return out;
 }
+
+const nameIn = (key: string) => key.slice(key.indexOf(':') + 1);
+
+function finish(surface: Surface, fix?: Fix) {
+  if (fix) {
+    const data = surface.context.getImageData(0, 0, surface.canvas.width, surface.canvas.height);
+    correctPixels(data.data, fix);
+    surface.context.putImageData(data, 0, 0);
+  }
+
+  return surface.canvas.toDataURL('image/webp', 0.95);
+}
+
+async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][]) {
+  if (!shots.white) throw new Error('The white backdrop shot is missing');
+
+  const [image, white] = await Promise.all([load(shots.black), load(shots.white)]);
+  const width = image.width;
+  const height = image.height;
+  const chosen = lookOf(key);
+  const look = chosen?.look;
+  const fix = fixOf(look);
+
+  const blackData = pixels(image).data.data;
+  const whiteData = pixels(white).data.data;
+  const mask = buildMatte(blackData, whiteData, width, height, box, backdropByChange(blackData, whiteData, width, height));
+  keepCarOnly(mask, box);
+
+  const seen = findCarBounds(mask, 'subject');
+  const subject = boxRect(box, width, height) ?? seen;
+  const layout = layoutFor(subject, look, maxWidth);
+  const crop = cropAround(union(subject, seen), width, height);
+  const cutout = scaleIntoFrame(unmatte(image, mask, crop), crop, layout);
+
+  if (!look || plain(look)) return finish(cutout, fix);
+
+  const scene = { car: subject, layout, name: chosen?.name || nameIn(key), model: nameIn(key), foot, width, height };
+  const [webp] = await composeOutput([cutout], look, scene, fix);
+
+  return webp;
+}
+
+async function keepImage(shots: ImageShots, maxWidth: number, key: string) {
+  const image = await load(shots.black);
+  const scale = Math.min(1, (maxWidth || 640) / image.width);
+  const out = blank(Math.round(image.width * scale), Math.round(image.height * scale));
+
+  out.context.imageSmoothingQuality = 'high';
+  out.context.drawImage(image, 0, 0, out.canvas.width, out.canvas.height);
+
+  return finish(out, fixOf(lookOf(key)?.look));
+}
+
+export async function convert(image: string, format: 'webp' | 'png') {
+  if (format === 'webp') return image;
+
+  const picture = await load(image);
+  const out = blank(picture.width, picture.height);
+  out.context.drawImage(picture, 0, 0);
+
+  return out.canvas.toDataURL(`image/${format}`, 0.92);
+}
+
+export const imageKb = (image: string) => Math.round(((image.length - 23) * 3) / 4 / 1024);
 
 const toLinear = new Float32Array(256);
 
@@ -590,6 +720,21 @@ export function layersFor(model: string, version?: number) {
   return job;
 }
 
+const fetchedImages = new Map<string, Promise<string | null>>();
+
+export function imageFor(kind: string, name: string, version?: number) {
+  const key = `${kind}:${name}:${version ?? 0}`;
+  let job = fetchedImages.get(key);
+
+  if (!job) {
+    job = nui<{ image?: string }>('image', { kind, name, version }, 60000).then((reply) => reply?.image || null);
+    fetchedImages.set(key, job);
+    job.then((found) => found || fetchedImages.delete(key));
+  }
+
+  return job;
+}
+
 export function listenForJobs() {
   addEventListener('message', (event) => {
     const request = event.data;
@@ -603,6 +748,11 @@ export function listenForJobs() {
         ? keep(request.shots, request.width, model)
         : cut(request.shots, request.width, model, request.box, request.foot);
       job = cutting.then((layers) => ({ layers }));
+    } else if (request.action === 'cutImage') {
+      const cutting = request.scene
+        ? keepImage(request.shots, request.width, model)
+        : cutImage(request.shots, request.width, model, request.box, request.foot);
+      job = cutting.then((image) => ({ image }));
     } else if (request.action === 'paint') {
       job = paint(request.key, request.layers, request.primary, request.secondary).then(({ image }) => ({ image }));
     }

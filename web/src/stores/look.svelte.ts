@@ -1,6 +1,6 @@
 import { useLook } from '../lib/photos';
-import { fleet } from './fleet.svelte';
 import { studio } from './studio.svelte';
+import { nameOf } from './subjects';
 import type { Settings } from './types';
 
-useLook((model) => ({ look: $state.snapshot(studio.settings) as Settings, name: fleet.nameOf(model) }));
+useLook((model) => ({ look: $state.snapshot(studio.settings) as Settings, name: nameOf(model) }));

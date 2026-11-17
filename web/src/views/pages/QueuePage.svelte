@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/queue.css';
-  import { session, queue, fleet, LAYERS } from '../../stores';
+  import { session, queue, layerName, nameOf, parseKey, LAYERS } from '../../stores';
   import Icon from '../components/Icon.svelte';
 
   const run = $derived(queue.state);
@@ -18,11 +18,11 @@
   {:else if run.status !== 'done'}
     <div class="qcard" class:running={run.status === 'running'}>
       <span>{run.status === 'paused' ? 'Paused' : 'Photographing now'}</span>
-      <b>{fleet.nameOf(run.current)}</b>
+      <b>{nameOf(run.current)}</b>
       <div class="chips">
-        <span class="chip">{run.current || ''}</span>
+        <span class="chip">{run.current ? parseKey(run.current).name : ''}</span>
         <span class="chip dim2">Layer {run.layer || 1} of {run.steps || 3}</span>
-        <span class="chip dim2">{LAYERS[(run.layer || 1) - 1]}</span>
+        <span class="chip dim2">{layerName(run.current, run.layer || 1, run.steps || 3) || LAYERS[(run.layer || 1) - 1]}</span>
       </div>
       <div class="prog">
         <div class="bar" class:paused={run.status === 'paused'}><i style="width:{width}%"></i></div>
@@ -37,7 +37,7 @@
     {#each run.list.slice(0, 6) as id, i (id)}
       <div class="next">
         <span class="n">{(run.done || 0) + i + 2}</span>
-        <span class="t"><b>{fleet.nameOf(id)}</b><span>{id}</span></span>
+        <span class="t"><b>{nameOf(id)}</b><span>{parseKey(id).name}</span></span>
         <span class="q">Queued</span>
       </div>
     {/each}
@@ -57,8 +57,8 @@
       <span class="flabel">Failed</span>
       {#each run.failed as failure (failure.id)}
         <div class="frow">
-          <span class="t"><b>{fleet.nameOf(failure.id)}</b><span>{failure.error}</span></span>
-          <span class="code">{failure.id}</span>
+          <span class="t"><b>{nameOf(failure.id)}</b><span>{failure.error}</span></span>
+          <span class="code">{parseKey(failure.id).name}</span>
         </div>
       {/each}
     {/if}

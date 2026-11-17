@@ -5,6 +5,7 @@
   import CameraProps from './CameraProps.svelte';
   import LightProps from './LightProps.svelte';
   import CarProps from './CarProps.svelte';
+  import SubjectProps from './SubjectProps.svelte';
   import FloorProps from './FloorProps.svelte';
   import BackgroundProps from './BackgroundProps.svelte';
   import TextProps from './TextProps.svelte';
@@ -33,7 +34,8 @@
 {:else if layer === 'camera'}
   <CameraProps />
 {:else if layer === 'car'}
-  <CarProps />
+  <SubjectProps />
+  {#if studio.kind === 'vehicle'}<CarProps />{/if}
 {:else if settings.texts[textIndex]}
   <TextProps index={textIndex} />
 {/if}

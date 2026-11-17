@@ -1,0 +1,74 @@
+import { fleet } from './fleet.svelte';
+import type { Category, Gender, ImageKind, Piece, SubjectKind } from './types';
+
+export const GENDERS: [Gender, string][] = [
+  ['male', 'Male'],
+  ['female', 'Female'],
+];
+export const CATEGORIES: Category[] = [
+  { slot: 11, isProp: false, label: 'Tops' },
+  { slot: 8, isProp: false, label: 'Undershirts' },
+  { slot: 3, isProp: false, label: 'Arms' },
+  { slot: 4, isProp: false, label: 'Legs' },
+  { slot: 6, isProp: false, label: 'Shoes' },
+  { slot: 1, isProp: false, label: 'Masks' },
+  { slot: 2, isProp: false, label: 'Hair' },
+  { slot: 5, isProp: false, label: 'Bags' },
+  { slot: 7, isProp: false, label: 'Accessories' },
+  { slot: 9, isProp: false, label: 'Body armour' },
+  { slot: 10, isProp: false, label: 'Decals' },
+  { slot: 0, isProp: true, label: 'Hats' },
+  { slot: 1, isProp: true, label: 'Glasses' },
+  { slot: 2, isProp: true, label: 'Ears' },
+  { slot: 6, isProp: true, label: 'Watches' },
+  { slot: 7, isProp: true, label: 'Bracelets' },
+];
+export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop'];
+export const KIND_NAMES: Record<SubjectKind, string> = { vehicle: 'Car', prop: 'Prop', clothing: 'Clothes' };
+
+export const keyOf = (kind: SubjectKind, name: string) => (kind === 'vehicle' ? name : `${kind}:${name}`);
+
+export function parseKey(key: string): { kind: SubjectKind; name: string } {
+  const at = key.indexOf(':');
+  if (at < 0) return { kind: 'vehicle', name: key };
+
+  return { kind: key.slice(0, at) as ImageKind, name: key.slice(at + 1) };
+}
+
+export const categoryOf = (isProp: boolean, slot: number) =>
+  CATEGORIES.find((category) => category.isProp === isProp && category.slot === slot);
+
+export function clothingName(piece: Piece) {
+  const { gender, isProp, slot, drawable, texture } = piece;
+  return isProp ? `${gender}_prop_${slot}_${drawable}_${texture}` : `${gender}_${slot}_${drawable}_${texture}`;
+}
+
+export function parseClothing(name: string): Piece | null {
+  const found = /^(male|female)_(prop_)?(\d+)_(\d+)_(\d+)$/.exec(name);
+  if (!found) return null;
+
+  return { gender: found[1] as Gender, isProp: !!found[2], slot: +found[3], drawable: +found[4], texture: +found[5] };
+}
+
+export function clothingLabel(name: string) {
+  const piece = parseClothing(name);
+  if (!piece) return name;
+
+  const category = categoryOf(piece.isProp, piece.slot)?.label || 'Piece';
+  const gender = piece.gender === 'female' ? 'Female' : 'Male';
+  return `${gender} ${category.toLowerCase()} ${piece.drawable}, texture ${piece.texture}`;
+}
+
+export function nameOf(key: string | undefined) {
+  if (!key) return '';
+
+  const { kind, name } = parseKey(key);
+  if (kind === 'vehicle') return fleet.nameOf(name);
+  if (kind === 'clothing') return clothingLabel(name);
+  return name;
+}
+
+export function layerName(key: string | undefined, layer: number, steps: number) {
+  if (!key || parseKey(key).kind === 'vehicle') return '';
+  return steps === 1 ? 'Photo of the place' : IMAGE_LAYERS[layer - 1] || '';
+}

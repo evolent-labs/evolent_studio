@@ -1,6 +1,6 @@
 import type { Look } from '../lib/look';
 
-export type Tab = 'vehicles' | 'studio' | 'gallery' | 'queue' | 'settings';
+export type Tab = 'vehicles' | 'props' | 'clothes' | 'studio' | 'gallery' | 'queue' | 'settings';
 export type Block = null | 'noresource' | 'noaccess';
 export type Upload = {
   service: 'off' | 'fivemanage' | 'discord' | 'folder';
@@ -25,6 +25,23 @@ export type Vehicle = {
   sizeKb?: number;
   url?: string;
 };
+export type ImageKind = 'prop' | 'clothing';
+export type SubjectKind = 'vehicle' | ImageKind;
+export type Picture = {
+  id: string;
+  name: string;
+  status: 'ready' | 'missing' | 'failed';
+  error?: string;
+  updatedAt?: number;
+  sizeKb?: number;
+  url?: string;
+  added?: boolean;
+};
+export type PictureFilter = 'all' | 'missing' | 'ready' | 'failed';
+export type Gender = 'male' | 'female';
+export type Category = { slot: number; isProp: boolean; label: string };
+export type CameraPreset = { rot: number; height: number; fov: number; distance: number };
+export type Piece = { gender: Gender; isProp: boolean; slot: number; drawable: number; texture: number };
 export type Queue = {
   status: 'running' | 'paused' | 'done';
   done: number;

@@ -1,14 +1,23 @@
 import { nui } from '../lib/nui';
-import { layerKb, paint, type Layers } from '../lib/photos';
+import { imageKb, layerKb, paint, type Layers } from '../lib/photos';
 import { gallery } from './gallery.svelte';
 import { session } from './session.svelte';
-import type { Test } from './types';
+import type { ImageKind, Test } from './types';
+
+function sizeOf(image: string) {
+  return new Promise<{ w: number; h: number }>((resolve) => {
+    const picture = new Image();
+    picture.onload = () => resolve({ w: picture.width, h: picture.height });
+    picture.onerror = () => resolve({ w: 0, h: 0 });
+    picture.src = image;
+  });
+}
 
 class Shot {
   test = $state<Test | null>(null);
   testing = $state(false);
   testError = $state('');
-  shooting = $state<{ layer: number; steps: number; model: string } | null>(null);
+  shooting = $state<{ layer: number; steps: number; model: string; kind?: ImageKind } | null>(null);
 
   clear() {
     this.test = null;
@@ -25,7 +34,16 @@ class Shot {
     try {
       this.testError = '';
 
-      const reply = await nui<{ ok: boolean; layers?: Layers; error?: string }>('test', {}, 60000);
+      const reply = await nui<{ ok: boolean; layers?: Layers; image?: string; error?: string }>('test', {}, 60000);
+
+      if (reply?.ok && reply.image) {
+        const kb = imageKb(reply.image);
+        const { w, h } = await sizeOf(reply.image);
+
+        this.test = { image: reply.image, w, h, kb, big: kb > session.limitKb };
+        return;
+      }
+
       if (!reply?.ok || !reply.layers) {
         this.testError = reply?.error || 'The test shot did not work, try again.';
         return;

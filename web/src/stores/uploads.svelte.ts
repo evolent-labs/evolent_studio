@@ -1,9 +1,12 @@
 import { nui } from '../lib/nui';
-import { layersFor, paint } from '../lib/photos';
+import { convert, imageFor, layersFor, paint } from '../lib/photos';
+import { clothes } from './clothes.svelte';
 import { SWATCHES } from './defaults';
 import { fleet } from './fleet.svelte';
+import { props } from './props.svelte';
 import { session } from './session.svelte';
-import type { Upload } from './types';
+import { keyOf, nameOf } from './subjects';
+import type { ImageKind, Upload } from './types';
 
 const STOPS = /key|webhook|Settings|busy|folder/i;
 
@@ -54,6 +57,25 @@ class Uploads {
     }
 
     this.error = `${vehicle.name}: ${reply?.error || 'could not be uploaded'}`;
+    return reply?.error || 'failed';
+  }
+
+  async image(kind: ImageKind, name: string) {
+    const row = (kind === 'prop' ? props : clothes).byId.get(name);
+    if (!row || row.status !== 'ready') return 'No photo';
+
+    const stored = await imageFor(kind, name, row.updatedAt);
+    if (!stored) return 'The photo could not be read';
+
+    const image = await convert(stored, this.config.format);
+    const reply = await nui<{ ok: boolean; url?: string; error?: string }>('image:upload', { kind, name, image }, 70000);
+
+    if (reply?.ok && reply.url) {
+      row.url = reply.url;
+      return '';
+    }
+
+    this.error = `${nameOf(keyOf(kind, name))}: ${reply?.error || 'could not be uploaded'}`;
     return reply?.error || 'failed';
   }
 

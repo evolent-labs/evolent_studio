@@ -630,6 +630,10 @@
   margin: 14px 0 4px;
 }
 
+.subjectkind {
+  margin-bottom: 20px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

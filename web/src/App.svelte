@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { session, queue, fleet, shot, studio, go, LAYERS, type Layer, type Tab } from './stores';
+  import { session, queue, shot, studio, go, layerName, nameOf, LAYERS, type Layer, type Tab } from './stores';
   import { nui } from './lib/nui';
   import Icon from './views/components/Icon.svelte';
   import QueueStrip from './views/components/QueueStrip.svelte';
   import Vehicles from './views/pages/Vehicles.svelte';
+  import Props from './views/pages/Props.svelte';
+  import Clothes from './views/pages/Clothes.svelte';
   import Settings from './views/pages/Settings.svelte';
   import Gallery from './views/pages/Gallery.svelte';
   import QueuePage from './views/pages/QueuePage.svelte';
@@ -38,6 +40,8 @@
 
   const TABS: [Tab, string, string][] = [
     ['vehicles', 'Vehicles', 'car'],
+    ['props', 'Props', 'box'],
+    ['clothes', 'Clothes', 'shirt'],
     ['studio', 'Studio', 'camera'],
     ['gallery', 'Gallery', 'grid'],
     ['queue', 'Queue', 'list'],
@@ -45,6 +49,8 @@
   ];
   const TITLES: Record<Tab, string> = {
     vehicles: 'Vehicles',
+    props: 'Props',
+    clothes: 'Clothes',
     studio: 'Studio',
     gallery: 'Gallery',
     queue: 'Queue',
@@ -369,18 +375,19 @@
       {#if inStudio}<Stage {zoom} left={free.left} right={free.right} />{/if}
       {#if shot.shooting}
         {@const taking = shot.shooting}
+        {@const step = layerName(taking.model, taking.layer, taking.steps) || LAYERS[taking.layer - 1]}
         <div class="shoot" class:below={inStudio && !session.closed} style="left:{free.left}px;width:{free.right - free.left}px">
           {#key taking.layer}{#if taking.layer <= taking.steps}<i class="flash"></i>{/if}{/key}
           <div class="shootcard glass">
             <span class="lens"><Icon name="camera" /></span>
             <span class="shoottxt">
               <b>{taking.layer > taking.steps ? 'Putting the photo together' : 'Taking the photo'}</b>
-              <span>{fleet.nameOf(taking.model) || taking.model}</span>
+              <span>{nameOf(taking.model) || taking.model}</span>
             </span>
             <span class="steps">
               {#each Array.from({ length: taking.steps }, (_, n) => n + 1) as n (n)}<i class:done={n < taking.layer} class:now={n === taking.layer}></i>{/each}
             </span>
-            <span class="what">{taking.layer > taking.steps ? 'Almost done' : `${taking.layer} of ${taking.steps}, ${LAYERS[taking.layer - 1]}`}</span>
+            <span class="what">{taking.layer > taking.steps ? 'Almost done' : `${taking.layer} of ${taking.steps}, ${step}`}</span>
           </div>
         </div>
       {/if}
@@ -425,6 +432,8 @@
             {/if}
             {#if queue.state && session.tab !== 'queue'}<QueueStrip />{/if}
             {#if session.tab === 'vehicles'}<Vehicles />
+            {:else if session.tab === 'props'}<Props />
+            {:else if session.tab === 'clothes'}<Clothes />
             {:else if session.tab === 'gallery'}<Gallery />
             {:else if session.tab === 'settings'}<Settings />
             {:else}<QueuePage />{/if}

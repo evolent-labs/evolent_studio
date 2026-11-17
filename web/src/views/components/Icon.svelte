@@ -4,6 +4,10 @@
 
 {#if name === 'car'}
   <svg class="s" viewBox="0 0 16 16"><path d="M2 10.5V8.5l1.3-3.2A1.5 1.5 0 0 1 4.7 4.3h6.6a1.5 1.5 0 0 1 1.4 1l1.3 3.2v2z"></path><path d="M2 10.5v1.8M14 10.5v1.8M2 8.5h12"></path><circle cx="4.8" cy="10.2" r=".4"></circle><circle cx="11.2" cy="10.2" r=".4"></circle></svg>
+{:else if name === 'box'}
+  <svg class="s" viewBox="0 0 16 16"><path d="M8 2.5 13.5 5v6L8 13.5 2.5 11V5z"></path><path d="M2.5 5 8 7.5 13.5 5M8 7.5v6"></path></svg>
+{:else if name === 'shirt'}
+  <svg class="s" viewBox="0 0 16 16"><path d="M6 2.5 2.5 4.5l1.2 2.6L5 6.5v7h6v-7l1.3.6 1.2-2.6L10 2.5a2 2 0 0 1-4 0z"></path></svg>
 {:else if name === 'camera'}
   <svg class="s" viewBox="0 0 16 16"><path d="M2.5 5.5h2l1-1.5h5l1 1.5h2v7h-11z"></path><circle cx="8" cy="8.8" r="2.2"></circle></svg>
 {:else if name === 'pin'}

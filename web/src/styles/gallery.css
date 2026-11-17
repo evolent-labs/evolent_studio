@@ -249,3 +249,7 @@
 .sure .kill:hover {
   filter: brightness(1.08);
 }
+
+.kinds {
+  margin-bottom: 12px;
+}

@@ -4,7 +4,8 @@ import { angleOf, DEFAULTS, settingsOf } from './defaults';
 import type { OpenMessage } from './protocol';
 import { queue } from './queue.svelte';
 import { shot } from './shot.svelte';
-import type { Layer, Settings } from './types';
+import { keyOf } from './subjects';
+import type { CameraPreset, Layer, Settings, SubjectKind } from './types';
 
 class Studio {
   settings = $state<Settings>({ ...DEFAULTS });
@@ -18,9 +19,13 @@ class Studio {
   canUndo = $state(false);
   canRedo = $state(false);
   model = $state('');
+  kind = $state<SubjectKind>('vehicle');
+  name = $state('');
+  key = $derived(keyOf(this.kind, this.name || this.model));
   isAircraft = $state(false);
   face = $state(0);
   carError = $state('');
+  cameras = $state<Record<string, CameraPreset>>({});
   #past: Settings[] = [];
   #future: Settings[] = [];
   #lastChange = 0;
@@ -29,6 +34,7 @@ class Studio {
   opened(message: OpenMessage) {
     if (message.studio) this.settings = settingsOf(message.studio);
     if (message.defaults) this.defaults = settingsOf(message.defaults);
+    this.cameras = message.cameras && typeof message.cameras === 'object' ? message.cameras : {};
 
     this.angle = angleOf(this.settings);
     this.saved = false;
@@ -50,7 +56,25 @@ class Studio {
 
   showCar(id: string) {
     this.carError = '';
-    if (id && id !== this.model) nui('preview', { model: id });
+    if (id && (id !== this.model || this.kind !== 'vehicle')) nui('preview', { model: id });
+  }
+
+  show(key: string) {
+    this.carError = '';
+    if (key && key !== this.key) nui('subject', { key });
+  }
+
+  useCamera(camera: Partial<CameraPreset>) {
+    this.settings = { ...this.settings, ...camera };
+    this.angle = angleOf(this.settings);
+  }
+
+  cameraKey(gender: string, isProp: boolean, slot: number) {
+    return `${gender}:${isProp ? 'prop' : 'component'}:${slot}`;
+  }
+
+  keepCamera(gender: string, isProp: boolean, slot: number, keep: boolean) {
+    nui('camera:save', { gender, isProp, slot, keep });
   }
 
   replace(settings: Settings) {

@@ -361,3 +361,29 @@
 .clear:hover {
   color: var(--text);
 }
+
+.gender {
+  margin-bottom: 10px;
+}
+
+.range .line em {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.range .line input {
+  flex: 0 0 76px;
+  width: 76px;
+}
+
+.range .line .second {
+  margin-left: auto;
+}
+
+.range .every {
+  min-height: 0;
+  margin-top: 10px;
+  border-bottom: 0;
+}

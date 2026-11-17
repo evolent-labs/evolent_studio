@@ -1,12 +1,16 @@
+import { clothes } from './clothes.svelte';
 import { queueOf } from './defaults';
 import { fleet } from './fleet.svelte';
 import { gallery } from './gallery.svelte';
 import { library } from './library.svelte';
-import type { MessageOf, NuiMessage, RowMessage } from './protocol';
+import { props } from './props.svelte';
+import type { ImageRowMessage, MessageOf, NuiMessage, RowMessage } from './protocol';
 import { queue } from './queue.svelte';
 import { session } from './session.svelte';
 import { shot } from './shot.svelte';
 import { studio } from './studio.svelte';
+import { keyOf } from './subjects';
+import type { Picture } from './types';
 import { uploads } from './uploads.svelte';
 
 function row(message: RowMessage) {
@@ -28,10 +32,38 @@ function row(message: RowMessage) {
   if (message.status === 'missing' && gallery.detail === message.id) gallery.detail = null;
 }
 
+function imageRow(message: ImageRowMessage) {
+  const store = message.kind === 'prop' ? props : clothes;
+  const known = store.byId.get(message.name);
+  const row: Picture = known || { id: message.name, name: message.name, status: 'missing' };
+
+  if (message.status === 'failed' && row.status === 'ready' && row.updatedAt) {
+    row.error = message.error || undefined;
+  } else {
+    row.status = message.status;
+    row.error = message.error || undefined;
+    row.url = undefined;
+    row.updatedAt = message.status === 'ready' ? message.updatedAt : undefined;
+    row.sizeKb = message.status === 'ready' ? message.sizeKb : undefined;
+  }
+
+  const key = keyOf(message.kind, message.name);
+  const dropped = message.status === 'missing' && message.kind === 'clothing';
+
+  if (dropped) store.list = store.list.filter((entry) => entry.id !== message.name);
+  else if (!known) store.list.push(row);
+
+  if (message.status === 'ready' && uploads.config.auto && uploads.ready) uploads.image(message.kind, message.name);
+  if (message.status === 'missing' && gallery.detail === key) gallery.detail = null;
+}
+
 const HANDLERS: { [Type in NuiMessage['type']]: (message: MessageOf<Type>) => void } = {
   open(message) {
     session.opened(message);
     fleet.loading = true;
+    props.loading = true;
+    clothes.loading = true;
+    clothes.counted = false;
     studio.opened(message);
     library.opened(message);
     uploads.use(message.upload);
@@ -46,7 +78,7 @@ const HANDLERS: { [Type in NuiMessage['type']]: (message: MessageOf<Type>) => vo
   },
   shooting(message) {
     shot.shooting = message.on
-      ? { layer: message.layer || 1, steps: message.steps || 3, model: message.model || '' }
+      ? { layer: message.layer || 1, steps: message.steps || 3, model: message.model || '', kind: message.kind }
       : null;
   },
   vehicles(message) {
@@ -69,7 +101,28 @@ const HANDLERS: { [Type in NuiMessage['type']]: (message: MessageOf<Type>) => vo
   model(message) {
     studio.isAircraft = !!message.isAircraft;
     studio.model = message.model || '';
+    studio.kind = 'vehicle';
+    studio.name = studio.model;
     studio.carError = '';
+  },
+  subject(message) {
+    studio.kind = message.kind || 'prop';
+    studio.name = message.name || '';
+    studio.carError = '';
+  },
+  images(message) {
+    props.list = message.props || [];
+    props.loading = false;
+    clothes.list = message.clothes || [];
+    clothes.loading = false;
+  },
+  image: imageRow,
+  camera(message) {
+    const { rot, height, fov, distance } = message;
+    if ([rot, height, fov, distance].every((value) => typeof value === 'number')) studio.useCamera({ rot, height, fov, distance });
+  },
+  cameras(message) {
+    studio.cameras = message.cameras && typeof message.cameras === 'object' ? message.cameras : {};
   },
   nocar(message) {
     studio.carError = `${message.model}: ${message.error || 'could not be shown'}`;
