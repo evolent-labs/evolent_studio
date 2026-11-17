@@ -815,6 +815,36 @@ export function keepCar(grid: Uint8Array, w: number, h: number, box: number[]) {
     }
   }
 
+  let top = 0;
+  const reach = (i: number) => {
+    if (out[i]) return;
+
+    out[i] = 2;
+    stack[top++] = i;
+  };
+
+  for (let x = 0; x < w; x++) {
+    reach(x);
+    reach((h - 1) * w + x);
+  }
+
+  for (let y = 0; y < h; y++) {
+    reach(y * w);
+    reach(y * w + w - 1);
+  }
+
+  while (top) {
+    const i = stack[--top];
+    const x = i % w;
+
+    if (x > 0) reach(i - 1);
+    if (x < w - 1) reach(i + 1);
+    if (i >= w) reach(i - w);
+    if (i < n - w) reach(i + w);
+  }
+
+  for (let i = 0; i < n; i++) out[i] = out[i] === 2 ? 0 : 1;
+
   return out;
 }
 
