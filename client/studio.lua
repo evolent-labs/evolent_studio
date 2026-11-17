@@ -2,6 +2,7 @@ local camera = require 'client.camera'
 local car = require 'client.car'
 local config = require 'config'
 local look = require 'client.look'
+local mannequin = require 'client.mannequin'
 local net = require 'shared.net'
 local nui = require 'client.nui'
 local outfit = require 'client.outfit'
@@ -380,6 +381,7 @@ net.on('open', function(data)
         places = session.places,
         styles = data.styles,
         cameras = session.cameras,
+        mannequin = mannequin.isStarted(),
         images = data.images,
         upload = data.upload,
     })
@@ -493,6 +495,10 @@ nui.onStudioAction('settings', function(session, data)
 
     if util.changed(WORLD_KEYS, before, settings) then
         look.apply(session)
+    end
+
+    if settings.wornBy ~= before.wornBy and session.car.kind == 'clothing' then
+        subject.refresh(session)
     end
 end)
 

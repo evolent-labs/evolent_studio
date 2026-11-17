@@ -333,7 +333,7 @@
 }
 
 .opt:hover:not(:disabled),
-.seg button:hover:not(.on),
+.seg button:hover:not(.on):not(:disabled),
 .chipbtn:hover,
 .carhit:hover {
   border-color: var(--ac);
@@ -347,7 +347,8 @@
   font-weight: 600;
 }
 
-.opt:disabled {
+.opt:disabled,
+.seg button:disabled {
   opacity: 0.35;
 }
 

@@ -1,10 +1,18 @@
 import { fleet } from './fleet.svelte';
-import type { Category, Gender, ImageKind, Piece, SubjectKind } from './types';
+import type { Category, Gender, ImageKind, Piece, SubjectKind, WornBy } from './types';
 
 export const GENDERS: [Gender, string][] = [
   ['male', 'Male'],
   ['female', 'Female'],
 ];
+export const WORN_BY: [WornBy, string][] = [
+  ['person', 'Person'],
+  ['item', 'Item only'],
+];
+export const WORN_BY_HINTS: Record<WornBy, string> = {
+  person: 'A person in the base outfit wears the piece.',
+  item: 'Only the piece is in the picture, with no body.',
+};
 export const CATEGORIES: Category[] = [
   { slot: 11, isProp: false, label: 'Tops' },
   { slot: 8, isProp: false, label: 'Undershirts' },

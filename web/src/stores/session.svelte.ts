@@ -7,6 +7,7 @@ class Session {
   ace = $state('');
   accent = $state('#C3FF00');
   limitKb = $state(64);
+  mannequin = $state(false);
   tab = $state<Tab>('vehicles');
   closed = $state(false);
 
@@ -16,6 +17,7 @@ class Session {
     this.ace = message.ace || '';
     this.accent = message.accent || '#C3FF00';
     this.limitKb = message.limitKb || 64;
+    this.mannequin = !!message.mannequin;
     this.closed = false;
   }
 

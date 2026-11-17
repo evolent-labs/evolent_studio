@@ -1,5 +1,6 @@
 local car = require 'client.car'
 local config = require 'config'
+local mannequin = require 'client.mannequin'
 local nui = require 'client.nui'
 local state = require 'client.state'
 local subjects = require 'shared.subjects'
@@ -211,7 +212,13 @@ local function keptSlots(category, piece)
     return kept
 end
 
-local function whyNotWearable(ped, piece)
+local function whyNotWearable(ped, piece, wornBy)
+    local head = wornBy == 'item' and mannequin.EMPTY_HEAD or mannequin.TEST_HEAD
+
+    if wornBy ~= 'person' and not mannequin.hasHead(ped, piece.gender, head) then
+        return mannequin.NOT_LOADED
+    end
+
     if piece.drawable >= drawableCount(ped, piece.slot, piece.isProp) then
         return 'This piece does not exist for this gender'
     end
@@ -221,13 +228,15 @@ local function whyNotWearable(ped, piece)
     end
 end
 
-local function dress(ped, look, category, piece)
+local function blendFace(ped, look)
     local face = math.floor(tonumber(look.Face) or 0)
-    local kept = keptSlots(category, piece)
 
-    SetPedDefaultComponentVariation(ped)
     SetPedHeadBlendData(ped, face, face, 0, face, face, 0, 0.0, 0.0, 0.0, false)
     waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, PRELOAD_TIMEOUT_MS)
+end
+
+local function dressBody(ped, look, category, piece)
+    local kept = keptSlots(category, piece)
 
     for slot in pairs(subjects.COMPONENTS) do
         local isThePiece = not piece.isProp and slot == piece.slot
@@ -238,6 +247,32 @@ local function dress(ped, look, category, piece)
         elseif drawable and not isThePiece then
             wear(ped, slot, drawable, 0, false)
         end
+    end
+end
+
+local function hideBody(ped, gender)
+    for slot in pairs(subjects.COMPONENTS) do
+        SetPedComponentVariation(ped, slot, HIDDEN, 0, 0)
+    end
+
+    mannequin.wearHead(ped, gender, mannequin.EMPTY_HEAD)
+end
+
+local function dress(ped, look, category, piece, wornBy)
+    SetPedDefaultComponentVariation(ped)
+
+    if wornBy == 'item' then
+        hideBody(ped, piece.gender)
+    elseif wornBy == 'person' then
+        blendFace(ped, look)
+        dressBody(ped, look, category, piece)
+    else
+        dressBody(ped, look, category, piece)
+        mannequin.wearHead(ped, piece.gender, mannequin.TEST_HEAD)
+    end
+
+    if wornBy == 'blend' then
+        blendFace(ped, look)
     end
 
     ClearAllPedProps(ped)
@@ -295,7 +330,8 @@ local function regionBox(ped, region)
     return low - vector3(pad, pad, below), high + vector3(pad, pad, above)
 end
 
----Swaps the studio subject for a person of the gender in the base outfit, wearing the one piece of the name.
+---Swaps the studio subject for a person of the gender wearing the one piece of the name: in the base outfit, or with
+---every body part hidden when the piece is photographed on its own.
 ---@param session StudioSession
 ---@param name string
 ---@return integer? ped
@@ -336,7 +372,8 @@ function outfit.spawn(session, name)
         return nil, 'Model did not load'
     end
 
-    local problem = whyNotWearable(ped, piece)
+    local wornBy = mannequin.wornBy(session)
+    local problem = whyNotWearable(ped, piece, wornBy)
 
     if problem then
         DeleteEntity(ped)
@@ -345,7 +382,7 @@ function outfit.spawn(session, name)
 
     local look = lookOf(piece.gender)
 
-    dress(ped, look, category, piece)
+    dress(ped, look, category, piece, wornBy)
     holdPose(ped, look.Pose)
     holdPose(ped, category.pose and config.Clothes.Poses[category.pose])
     Wait(POSE_SETTLE_MS)
@@ -372,10 +409,14 @@ function outfit.spawn(session, name)
         low = low,
         high = high,
         turn = tonumber(region.turn) or 0.0,
-        hidesHead = category.hideHead == true,
+        hidesHead = category.hideHead == true and wornBy == 'person',
         camera = presetOf(session, piece),
     })
     nui.send('subject', { kind = 'clothing', name = name })
+
+    if session.headTest then
+        lib.print.info(('head test %s: %s'):format(wornBy, mannequin.describeHead(ped, piece.gender, mannequin.TEST_HEAD)))
+    end
 
     return ped
 end

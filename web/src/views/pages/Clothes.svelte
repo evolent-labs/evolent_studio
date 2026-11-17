@@ -4,6 +4,7 @@
   import '../../styles/studio.css';
   import { session, queue, clothes, CATEGORIES, GENDERS, parseClothing, type Status } from '../../stores';
   import Icon from '../components/Icon.svelte';
+  import WornBy from '../components/WornBy.svelte';
 
   const LABEL: Record<Status, string> = {
     ready: 'Ready',
@@ -99,6 +100,12 @@
           <button type="button" class:on={clothes.every} onclick={() => (clothes.every = true)}>On</button>
         </div>
       </div>
+      {#if session.mannequin}
+        <div class="carrow every">
+          <span>Worn by</span>
+          <WornBy />
+        </div>
+      {/if}
     </div>
     <div class="visible">
       <button type="button" onclick={() => clothes.selectVisible(!allChecked)}>

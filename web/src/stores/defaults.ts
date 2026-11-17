@@ -38,6 +38,7 @@ export const DEFAULTS: Settings = {
   glowFrom: 'around',
   rig: 0,
   itemRig: 60,
+  wornBy: 'person',
   neon: 'off',
   neonColour: '#00bfff',
   tint: 'none',

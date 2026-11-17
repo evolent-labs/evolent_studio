@@ -5,10 +5,12 @@
     fleet,
     props,
     clothes,
+    session,
     studio,
     CATEGORIES,
     GENDERS,
     KIND_NAMES,
+    WORN_BY_HINTS,
     categoryOf,
     clothingName,
     keyOf,
@@ -20,6 +22,7 @@
   import { nui } from '../../lib/nui';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
+  import WornBy from '../components/WornBy.svelte';
 
   const KINDS: SubjectKind[] = ['vehicle', 'prop', 'clothing'];
 
@@ -171,6 +174,11 @@
       <button type="button" class:on={piece.gender === gender} onclick={() => pickGender(gender)}>{label}</button>
     {/each}
   </div>
+  {#if session.mannequin}
+    <span class="plab">Worn by</span>
+    <WornBy wide />
+    <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
+  {/if}
   <span class="plab">Category</span>
   <div class="opts two">
     {#each CATEGORIES as category (`${category.isProp}:${category.slot}`)}

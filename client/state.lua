@@ -4,6 +4,7 @@
 ---@field primary string
 ---@field secondary string
 ---@field isShooting boolean
+---@field headTest? 'head'|'blend'
 ---@field drag? { isSpin?: boolean, dx?: number, dy?: number }
 ---@field car table
 ---@field camera table
