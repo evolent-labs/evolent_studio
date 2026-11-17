@@ -17,6 +17,7 @@ local MIN_FOV = 1.0
 local FOOT_WIDTH = 0.94
 local FOOT_CORNER_SHARE = 0.15
 local FOOT_CORNER_MAX = 0.3
+local PROP_FOOT_CORNER_SHARE = 0.05
 local GROUND_RAY_LENGTH = 500.0
 local WHOLE_SCREEN = { 0.0, 0.0, 1.0, 1.0 }
 local GLIDING = { 'height', 'fov', 'distance', 'shiftX', 'shiftY', 'steer' }
@@ -307,6 +308,26 @@ local function projectModelBox(car, basis)
     }
 end
 
+---The outline a subject stands on, in its own coordinates: a car narrowed to its wheels, a prop on its whole base.
+---@param car table
+---@return number[][]
+local function footOutline(car)
+    local low, high = camera.boxOf(car)
+    local left, right = low.x, high.x
+    local rear, front = low.y, high.y
+    local corner = math.min(right - left, front - rear) * PROP_FOOT_CORNER_SHARE
+
+    if car.kind == 'vehicle' then
+        left, right = low.x * FOOT_WIDTH, high.x * FOOT_WIDTH
+        corner = math.min(FOOT_CORNER_MAX, (right - left) * FOOT_CORNER_SHARE)
+    end
+
+    return {
+        { left, rear + corner }, { left + corner, rear }, { right - corner, rear }, { right, rear + corner },
+        { right, front - corner }, { right - corner, front }, { left + corner, front }, { left, front - corner },
+    }
+end
+
 local function projectFootprint(session, basis)
     local car = session.car
 
@@ -314,14 +335,8 @@ local function projectFootprint(session, basis)
         return nil
     end
 
-    local low, high = camera.boxOf(car)
-    local left, right = low.x * FOOT_WIDTH, high.x * FOOT_WIDTH
-    local rear, front = low.y, high.y
-    local corner = math.min(FOOT_CORNER_MAX, (right - left) * FOOT_CORNER_SHARE)
-    local outline = {
-        { left, rear + corner }, { left + corner, rear }, { right - corner, rear }, { right, rear + corner },
-        { right, front - corner }, { right - corner, front }, { left + corner, front }, { left, front - corner },
-    }
+    local low = camera.boxOf(car)
+    local outline = footOutline(car)
     local floorZ = not studioSettings.isOnLocation(session.settings) and session.scene.studioCentre.z or nil
     local footprint = {}
 
