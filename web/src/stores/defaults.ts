@@ -66,6 +66,8 @@ export const DEFAULTS: Settings = {
   images: [],
   bgImage: '',
   edge: 0,
+  sharp: 0,
+  itemSharp: 35,
   bright: 0,
   contrast: 0,
   saturation: 0,

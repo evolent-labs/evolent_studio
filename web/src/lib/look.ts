@@ -39,6 +39,8 @@ export type Look = {
   texts: Text[];
   images: Img[];
   edge: number;
+  sharp: number;
+  itemSharp: number;
   bright: number;
   contrast: number;
   saturation: number;

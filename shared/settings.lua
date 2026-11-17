@@ -210,6 +210,8 @@ function studioSettings.sanitize(input, fallback)
         images = sanitizeImages(input.images),
 
         edge = clamp(input.edge, 0, 100, 0),
+        sharp = clamp(input.sharp, 0, 100, 0),
+        itemSharp = clamp(input.itemSharp, 0, 100, 35),
         bright = clamp(input.bright, -50, 50, 0),
         contrast = clamp(input.contrast, -50, 50, 0),
         saturation = clamp(input.saturation or input.satur, -50, 50, 0),

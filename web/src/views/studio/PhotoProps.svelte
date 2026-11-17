@@ -7,6 +7,8 @@
 
   const settings = $derived(studio.settings);
   const real = $derived(settings.place !== 'green');
+  const isVehicle = $derived(studio.kind === 'vehicle');
+  const sharpness = $derived(isVehicle ? settings.sharp : settings.itemSharp);
 
   const pixels = (value: number) => Math.max(128, Math.min(2048, Math.round(value)));
   let chained = $state(false);
@@ -54,6 +56,10 @@
   function pickWidth(width: number) {
     studio.change({ width }, true);
     shot.test = null;
+  }
+
+  function setSharpness(value: number) {
+    studio.change(isVehicle ? { sharp: value } : { itemSharp: value }, true);
   }
 </script>
 
@@ -120,6 +126,10 @@
     {/each}
   </div>
 {/if}
+<div class="sliders">
+  <Range label="Sharpness" value={sharpness} min={0} max={100} text={sharpness ? `${sharpness}%` : 'Off'} onchange={setSharpness} />
+</div>
+<p class="quiet">Brings back the fine detail a smaller picture loses. {isVehicle ? 'Vehicles keep their own sharpness, apart from props and clothes.' : 'Props and clothes keep their own sharpness, apart from vehicles.'}</p>
 <span class="plab">Colour</span>
 <div class="sliders lead">
   <Range label="Brightness" value={settings.bright} min={-50} max={50} text={signed(settings.bright, '')} onchange={(bright) => studio.change({ bright }, true)} />

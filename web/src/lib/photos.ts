@@ -428,6 +428,64 @@ function scaleWhole(image: HTMLImageElement, maxWidth: number): Surface {
   return out;
 }
 
+const SHARPEST = 1.6;
+
+function softened(data: Uint8ClampedArray, width: number, height: number) {
+  const across = new Float32Array(data.length);
+  const soft = new Float32Array(data.length);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      const before = (y * width + Math.max(0, x - 1)) * 4;
+      const after = (y * width + Math.min(width - 1, x + 1)) * 4;
+      const cover = data[o + 3] / 255;
+      const coverBefore = data[before + 3] / 255;
+      const coverAfter = data[after + 3] / 255;
+
+      for (let n = 0; n < 3; n++) {
+        across[o + n] = (data[before + n] * coverBefore + data[o + n] * cover * 2 + data[after + n] * coverAfter) / 4;
+      }
+
+      across[o + 3] = (coverBefore + cover * 2 + coverAfter) / 4;
+    }
+  }
+
+  for (let y = 0; y < height; y++) {
+    const above = Math.max(0, y - 1) * width;
+    const below = Math.min(height - 1, y + 1) * width;
+
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      const up = (above + x) * 4;
+      const down = (below + x) * 4;
+
+      for (let n = 0; n < 4; n++) soft[o + n] = (across[up + n] + across[o + n] * 2 + across[down + n]) / 4;
+    }
+  }
+
+  return soft;
+}
+
+function sharpen(surface: Surface, strength: number) {
+  const amount = (clamp(strength || 0, 0, 100) / 100) * SHARPEST;
+  if (amount <= 0) return;
+
+  const { width, height } = surface.canvas;
+  const image = surface.context.getImageData(0, 0, width, height);
+  const data = image.data;
+  const soft = softened(data, width, height);
+
+  for (let o = 0; o < data.length; o += 4) {
+    const cover = soft[o + 3];
+    if (!data[o + 3] || cover <= 0) continue;
+
+    for (let n = 0; n < 3; n++) data[o + n] += amount * (data[o + n] - soft[o + n] / cover);
+  }
+
+  surface.context.putImageData(image, 0, 0);
+}
+
 function lowestPixels(car: Uint8ClampedArray, outW: number, outH: number) {
   const bottoms = new Int32Array(outW).fill(-1);
 
@@ -594,6 +652,8 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
   const crop = cropAround(union(car, seen), width, height);
   const cars = images.map((image) => cutOut(image, mask, crop, layout));
 
+  for (const layer of cars) sharpen(layer, look?.sharp ?? 0);
+
   const result = {} as Layers;
   result.fix = fixOf(look);
 
@@ -611,7 +671,10 @@ async function keep(shots: Layers, maxWidth: number, model: string): Promise<Lay
   const images = await Promise.all(KEYS.map((key) => load(shots[key])));
 
   const canvases = images.map((image) => {
-    const { canvas, context } = scaleWhole(image, maxWidth);
+    const surface = scaleWhole(image, maxWidth);
+    const { canvas, context } = surface;
+
+    sharpen(surface, look?.sharp ?? 0);
 
     return { canvas, context, data: context.getImageData(0, 0, canvas.width, canvas.height) };
   });
@@ -673,6 +736,8 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   const crop = cropAround(union(subject, seen), width, height);
   const cutout = cutOut(image, mask, crop, layout);
 
+  sharpen(cutout, look?.itemSharp ?? 0);
+
   if (!look || plain(look)) return finish(cutout, fix);
 
   const scene = { car: subject, layout, name: chosen?.name || nameIn(key), model: nameIn(key), foot, width, height };
@@ -683,8 +748,12 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
 
 async function keepImage(shots: ImageShots, maxWidth: number, key: string) {
   const image = await load(shots.black);
+  const look = lookOf(key)?.look;
+  const whole = scaleWhole(image, maxWidth);
 
-  return finish(scaleWhole(image, maxWidth), fixOf(lookOf(key)?.look));
+  sharpen(whole, look?.itemSharp ?? 0);
+
+  return finish(whole, fixOf(look));
 }
 
 export async function convert(image: string, format: 'webp' | 'png') {
