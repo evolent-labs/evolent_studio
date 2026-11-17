@@ -2,6 +2,7 @@ local catalog = require 'server.catalog'
 local config = require 'config'
 local database = require 'server.database'
 local kvp = require 'server.kvp'
+local limits = require 'server.limits'
 local net = require 'shared.net'
 local studioSettings = require 'shared.settings'
 local uploads = require 'server.uploads'
@@ -13,11 +14,6 @@ local MAX_ADDONS = 500
 local MAX_FAILED = 500
 local MAX_COORDINATE = 100000
 local MAX_UPLOAD_LENGTH = 3000000
-local RATE_WINDOW_MS = 10000
-local RATE_MAX_REQUESTS = 30
-local RATE_SAME_MODEL_MS = 60000
-local SEND_WINDOW_MS = 60000
-local MAX_SEND_BYTES = 30000000
 
 local function newId(prefix)
     return ('%s%d%d'):format(prefix, os.time(), math.random(100, 999))
@@ -354,62 +350,14 @@ net.onAdmin('upload', function(playerId, model, dataUrl)
     end)
 end)
 
-local requestRateLimits = {}
-
-local function isOverRateLimit(playerId, model)
-    local now = GetGameTimer()
-    local window = requestRateLimits[playerId]
-
-    if not window or now - window.startedAt > RATE_WINDOW_MS then
-        local askedAt = window?.askedAt or {}
-
-        for asked, at in pairs(askedAt) do
-            if now - at >= RATE_SAME_MODEL_MS then
-                askedAt[asked] = nil
-            end
-        end
-
-        window = { startedAt = now, count = 0, askedAt = askedAt }
-        requestRateLimits[playerId] = window
-    end
-
-    window.count += 1
-
-    local lastAsked = window.askedAt[model]
-
-    if window.count > RATE_MAX_REQUESTS or (lastAsked and now - lastAsked < RATE_SAME_MODEL_MS) then
-        return true
-    end
-
-    window.askedAt[model] = now
-
-    return false
-end
-
-local sendBudgets = {}
-
-local function canSend(playerId, layers)
-    local now = GetGameTimer()
-    local budget = sendBudgets[playerId]
-
-    if not budget or now - budget.startedAt > SEND_WINDOW_MS then
-        budget = { startedAt = now, sent = 0 }
-        sendBudgets[playerId] = budget
-    end
-
+local function layerBytes(layers)
     local bytes = 0
 
     for _, key in ipairs(database.LAYER_KEYS) do
         bytes += #layers[key]
     end
 
-    if budget.sent > 0 and budget.sent + bytes > MAX_SEND_BYTES then
-        return false
-    end
-
-    budget.sent += bytes
-
-    return true
+    return bytes
 end
 
 net.on('request', function(model)
@@ -426,7 +374,7 @@ net.on('request', function(model)
 
     local isAdmin = net.isAdmin(playerId)
 
-    if not isAdmin and isOverRateLimit(playerId, model) then
+    if not isAdmin and limits.isOverRateLimit(playerId, model) then
         return answerBusy()
     end
 
@@ -438,7 +386,7 @@ net.on('request', function(model)
     if version then
         layers = database.layersOf(model)
 
-        if layers == nil or (not isAdmin and not canSend(playerId, layers)) then
+        if layers == nil or (not isAdmin and not limits.canSend(playerId, layerBytes(layers))) then
             return answerBusy()
         end
     end
@@ -448,8 +396,7 @@ end)
 
 AddEventHandler('playerDropped', function()
     playersHoldingWeather[source] = nil
-    requestRateLimits[source] = nil
-    sendBudgets[source] = nil
+    limits.forget(source)
 end)
 
 AddEventHandler('onResourceStop', function(name)
