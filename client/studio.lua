@@ -67,6 +67,7 @@ local function newSession(data, ped)
             turn = 0.0,
             hidesHead = false,
             crop = false,
+            cutsNeck = false,
             piece = nil,
             isCutFromBare = false,
             spawnCount = 0,
@@ -421,6 +422,7 @@ local function close(isResourceStopping)
     end
 
     car.remove(session)
+    mannequin.clearPaint()
     camera.destroy(session)
     ClearFocus()
     unpinInterior(session)
@@ -502,6 +504,8 @@ nui.onStudioAction('settings', function(session, data)
 
     if settings.wornBy ~= before.wornBy and session.car.kind == 'clothing' then
         subject.refresh(session)
+    elseif settings.mannequinColour ~= before.mannequinColour and session.car.attached then
+        mannequin.paint(settings.mannequinColour)
     end
 end)
 

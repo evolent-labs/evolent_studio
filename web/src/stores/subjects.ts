@@ -8,10 +8,12 @@ export const GENDERS: [Gender, string][] = [
 export const WORN_BY: [WornBy, string][] = [
   ['person', 'Person'],
   ['item', 'Item only'],
+  ['mannequin', 'Mannequin'],
 ];
 export const WORN_BY_HINTS: Record<WornBy, string> = {
   person: 'A person in the base outfit wears the piece.',
   item: 'Only the piece is in the picture, with no body.',
+  mannequin: 'A plain mannequin in your colour wears the piece.',
 };
 export const CATEGORIES: Category[] = [
   { slot: 11, isProp: false, label: 'Tops' },

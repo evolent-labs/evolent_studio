@@ -22,6 +22,7 @@
   import { nui } from '../../lib/nui';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
+  import ColourPicker from '../components/ColourPicker.svelte';
   import WornBy from '../components/WornBy.svelte';
 
   const KINDS: SubjectKind[] = ['vehicle', 'prop', 'clothing'];
@@ -177,6 +178,9 @@
   <span class="plab">Worn by</span>
   <WornBy wide />
   <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
+  {#if settings.wornBy === 'mannequin'}
+    <ColourPicker label="Mannequin colour" value={settings.mannequinColour} onchange={(mannequinColour) => studio.change({ mannequinColour }, true)} />
+  {/if}
   <span class="plab">Category</span>
   <div class="opts two">
     {#each CATEGORIES as category (`${category.isProp}:${category.slot}`)}

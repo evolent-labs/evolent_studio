@@ -101,12 +101,12 @@ return {
         },
 
         Components = {
-            [1] = { region = 'head', keep = { 2 }, bare = true },
-            [2] = { region = 'head', keep = {}, bare = true },
+            [1] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
+            [2] = { region = 'head', keep = {}, bare = true, mannequin = 'head' },
             [3] = { region = 'chest', keep = {}, hideHead = true },
-            [4] = { region = 'legs', keep = { 6 }, hideHead = true },
+            [4] = { region = 'legs', keep = { 6 }, hideHead = true, mannequin = 'legs' },
             [5] = { region = 'back', keep = { 3 }, hideHead = true },
-            [6] = { region = 'feet', keep = {}, hideHead = true },
+            [6] = { region = 'feet', keep = {}, hideHead = true, mannequin = 'feet' },
             [7] = { region = 'chest', keep = { 3 }, hideHead = true },
             [8] = { region = 'chest', keep = { 3 }, hideHead = true },
             [9] = { region = 'chest', keep = { 3 }, hideHead = true },
@@ -115,11 +115,45 @@ return {
         },
 
         PedProps = {
-            [0] = { region = 'head', keep = { 2 }, bare = true },
-            [1] = { region = 'head', keep = { 2 }, bare = true },
-            [2] = { region = 'head', keep = { 2 }, bare = true },
-            [6] = { region = 'leftWrist', pose = 'wrist', keep = { 3 }, crop = true },
-            [7] = { region = 'rightWrist', pose = 'wrist', keep = { 3 }, crop = true },
+            [0] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
+            [1] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
+            [2] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
+            [6] = { region = 'leftWrist', pose = 'wrist', keep = { 3 }, crop = true, mannequin = 'leftWrist' },
+            [7] = { region = 'rightWrist', pose = 'wrist', keep = { 3 }, crop = true, mannequin = 'rightWrist' },
+        },
+
+        Mannequin = {
+            Models = { male = 'evsm_m_%s', female = 'evsm_f_%s' },
+            Texture = { dict = 'evsm_mannequin', name = 'evsm_body_diff' },
+            NeckCut = {
+                { Lift = -0.222, Width = 0.7, Depth = 0.7, Height = 0.3 },
+                { Lift = -0.18, Forward = -0.115, Width = 0.7, Depth = 0.25, Height = 0.3 },
+            },
+            Bones = {
+                head = 31086,
+                torso = 24818,
+                pelvis = 11816,
+                upperarm_l = 45509,
+                upperarm_r = 40269,
+                forearm_l = 61163,
+                forearm_r = 28252,
+                hand_l = 61007,
+                hand_r = 43810,
+                thigh_l = 58271,
+                thigh_r = 51826,
+                calf_l = 63931,
+                calf_r = 36864,
+                foot_l = 14201,
+                foot_r = 52301,
+            },
+            Sets = {
+                head = { 'head' },
+                top = { 'head', 'torso_slim', 'upperarm_l_slim', 'upperarm_r_slim', 'forearm_l_slim', 'forearm_r_slim', 'hand_l', 'hand_r' },
+                legs = { 'pelvis_slim', 'thigh_l_slim', 'thigh_r_slim', 'calf_l_slim', 'calf_r_slim', 'foot_l', 'foot_r' },
+                feet = { 'calf_l', 'calf_r' },
+                leftWrist = { 'forearm_l', 'hand_l' },
+                rightWrist = { 'forearm_r', 'hand_r' },
+            },
         },
 
         Poses = {

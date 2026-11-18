@@ -1,6 +1,4 @@
 local car = require 'client.car'
-local config = require 'config'
-local mannequin = require 'client.mannequin'
 local net = require 'shared.net'
 local nui = require 'client.nui'
 local outfit = require 'client.outfit'
@@ -102,31 +100,6 @@ nui.onStudioAction('subject', function(session, data)
         end
     end)
 end)
-
-RegisterCommand(config.Command .. 'head', function(_, args)
-    local session = state.session
-
-    if not session or session.car.kind ~= 'clothing' or subject.whyBusy(session) then
-        lib.print.info('head test: open the studio with a piece of clothing in it first')
-        return
-    end
-
-    if not mannequin.isStarted() then
-        lib.print.info('head test: evolent_studio_mannequin is not started')
-        return
-    end
-
-    if args[1] == 'blend' then
-        session.headTest = 'blend'
-    elseif session.headTest then
-        session.headTest = nil
-    else
-        session.headTest = 'head'
-    end
-
-    lib.print.info(('head test: %s'):format(session.headTest or 'off'))
-    subject.refresh(session)
-end, false)
 
 nui.on('clothes:count', function(data, cb)
     local session = state.session

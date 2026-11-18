@@ -1,3 +1,4 @@
+local config = require 'config'
 local nui = require 'client.nui'
 local state = require 'client.state'
 local util = require 'shared.util'
@@ -5,12 +6,16 @@ local util = require 'shared.util'
 local mannequin = {}
 
 local RESOURCE = 'evolent_studio_mannequin'
-local COLLECTIONS = { male = 'mp_m_evolent_mannequin', female = 'mp_f_evolent_mannequin' }
-local HEAD = 0
+local MODEL_LOAD_TIMEOUT_MS = 10000
+local PAINT_DICT = 'evolent_studio_mannequin'
+local PAINT_NAME = 'colour'
+local PAINT_SIZE = 4
+local ROTATION_ORDER = 2
+local PART_LOD_DISTANCE = 10000
+local VARIANTS = { '_slim$', '_wide$' }
 
-mannequin.EMPTY_HEAD = 0
-mannequin.TEST_HEAD = 1
-mannequin.NOT_LOADED = 'The mannequin files are not loaded. Restart the server with evolent_studio_mannequin started.'
+local paintTexture
+local isPainted = false
 
 ---True while the resource with the mannequin parts runs.
 ---@return boolean
@@ -18,54 +23,140 @@ function mannequin.isStarted()
     return GetResourceState(RESOURCE) == 'started'
 end
 
----How the piece of the session is worn: by a person, by nobody, or by a person with the test head.
+---How the piece of the session is worn: by a person, by nobody or by the mannequin.
 ---@param session StudioSession
----@return 'person'|'item'|'head'|'blend'
+---@return 'person'|'item'|'mannequin'
 function mannequin.wornBy(session)
-    if session.headTest and mannequin.isStarted() then
-        return session.headTest
+    local wornBy = session.settings.wornBy
+
+    if wornBy == 'mannequin' and not mannequin.isStarted() then
+        return 'person'
     end
 
-    return session.settings.wornBy == 'item' and 'item' or 'person'
+    return wornBy
 end
 
----@param ped integer
----@param gender string
----@param head integer
+---The parts of the mannequin a clothing category is shown on.
+---@param category table
+---@return string[]
+function mannequin.setOf(category)
+    local sets = config.Clothes.Mannequin.Sets
+    return sets[category.mannequin] or sets.top
+end
+
+local function hasPart(parts, name)
+    for _, part in ipairs(parts) do
+        if part:find('^' .. name) then
+            return true
+        end
+    end
+
+    return false
+end
+
+---True when the head part is among the parts, so the real head needs no cover.
+---@param parts string[]
 ---@return boolean
-function mannequin.hasHead(ped, gender, head)
-    return util.isTrue(IsPedCollectionComponentVariationValid(ped, HEAD, COLLECTIONS[gender], head, 0))
+function mannequin.hasHead(parts)
+    return hasPart(parts, 'head')
 end
 
----Puts a head of the mannequin collection on a ped that has no head blend.
----@param ped integer
----@param gender string
----@param head integer
-function mannequin.wearHead(ped, gender, head)
-    SetPedCollectionComponentVariation(ped, HEAD, COLLECTIONS[gender], head, 0, 0)
+---True when the head stands alone, so the neck of the person under it has to be cut off below the part.
+---@param parts string[]
+---@return boolean
+function mannequin.endsAtNeck(parts)
+    return hasPart(parts, 'head') and not hasPart(parts, 'torso')
 end
 
----What the game says about the head the ped wears, for the head test.
+local function boneOf(part)
+    local name = part
+
+    for _, variant in ipairs(VARIANTS) do
+        name = name:gsub(variant, '')
+    end
+
+    return config.Clothes.Mannequin.Bones[name]
+end
+
+---Deletes mannequin parts.
+---@param parts? integer[]
+function mannequin.remove(parts)
+    for _, part in ipairs(parts or {}) do
+        if DoesEntityExist(part) then
+            DeleteEntity(part)
+        end
+    end
+end
+
+---Colours every part of the mannequin by swapping its one shared texture for a plain colour.
+---@param hex string
+function mannequin.paint(hex)
+    local texture = config.Clothes.Mannequin.Texture
+    local r, g, b = util.rgbOf(hex)
+
+    if not paintTexture then
+        paintTexture = CreateRuntimeTexture(CreateRuntimeTxd(PAINT_DICT), PAINT_NAME, PAINT_SIZE, PAINT_SIZE)
+    end
+
+    for x = 0, PAINT_SIZE - 1 do
+        for y = 0, PAINT_SIZE - 1 do
+            SetRuntimeTexturePixel(paintTexture, x, y, r, g, b, 255)
+        end
+    end
+
+    CommitRuntimeTexture(paintTexture)
+
+    if not isPainted then
+        AddReplaceTexture(texture.dict, texture.name, PAINT_DICT, PAINT_NAME)
+        isPainted = true
+    end
+end
+
+---Gives the mannequin its own texture back.
+function mannequin.clearPaint()
+    if isPainted then
+        local texture = config.Clothes.Mannequin.Texture
+
+        RemoveReplaceTexture(texture.dict, texture.name)
+        isPainted = false
+    end
+end
+
+---Creates the parts and fixes each one to its bone of the person, whose pose they are made for.
 ---@param ped integer
 ---@param gender string
----@param head integer
----@return string
-function mannequin.describeHead(ped, gender, head)
-    local collection = COLLECTIONS[gender]
-    local wanted = GetPedDrawableGlobalIndexFromCollection(ped, HEAD, collection, head)
-    local worn = GetPedDrawableVariation(ped, HEAD)
-    local wornCollection = GetPedCollectionNameFromDrawable(ped, HEAD, worn)
-    local wornLocal = GetPedCollectionLocalIndexFromDrawable(ped, HEAD, worn)
+---@param parts string[]
+---@return integer[]? attached
+---@return string? problem
+function mannequin.attach(ped, gender, parts)
+    local pattern = config.Clothes.Mannequin.Models[gender]
+    local at = GetEntityCoords(ped)
+    local attached = {}
 
-    return ('head %s of %s is drawable %s, the ped wears drawable %s (%s, local %s) out of %s'):format(
-        head,
-        collection,
-        wanted,
-        worn,
-        wornCollection and wornCollection ~= '' and wornCollection or 'base game',
-        wornLocal,
-        GetNumberOfPedDrawableVariations(ped, HEAD)
-    )
+    for _, part in ipairs(parts) do
+        local bone = boneOf(part)
+        local hash = joaat(pattern:format(part))
+
+        if not bone or not util.isTrue(IsModelInCdimage(hash)) or not pcall(lib.requestModel, hash, MODEL_LOAD_TIMEOUT_MS) then
+            mannequin.remove(attached)
+            return nil, ('The mannequin part %s did not load'):format(part)
+        end
+
+        local object = CreateObjectNoOffset(hash, at.x, at.y, at.z, false, false, false)
+        SetModelAsNoLongerNeeded(hash)
+
+        if object == 0 then
+            mannequin.remove(attached)
+            return nil, ('The mannequin part %s did not load'):format(part)
+        end
+
+        SetEntityCollision(object, false, false)
+        SetEntityLodDist(object, PART_LOD_DISTANCE)
+        AttachEntityToEntity(object, ped, GetPedBoneIndex(ped, bone), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false, false, false, false, ROTATION_ORDER, true)
+        attached[#attached + 1] = object
+    end
+
+    return attached
 end
 
 local function tellPage(resource, isStarted)
@@ -80,6 +171,10 @@ end)
 
 AddEventHandler('onClientResourceStop', function(resource)
     tellPage(resource, false)
+
+    if resource == RESOURCE then
+        isPainted = false
+    end
 end)
 
 return mannequin

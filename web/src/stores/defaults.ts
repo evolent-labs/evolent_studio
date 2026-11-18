@@ -39,6 +39,7 @@ export const DEFAULTS: Settings = {
   rig: 0,
   itemRig: 60,
   wornBy: 'person',
+  mannequinColour: '#e4e4e7',
   neon: 'off',
   neonColour: '#00bfff',
   tint: 'none',

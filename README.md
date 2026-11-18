@@ -44,7 +44,7 @@ The studio also photographs props and clothes. Each one gets a single cut out pi
 
 - **Props** are any object model, game props or your own. List them in `config.lua` under `Props`, or add one by its model name on the Props page.
 - **Clothes** are worn by the freemode ped of each gender in a plain base outfit. Pick a gender and a category on the Clothes page, the drawables are read in game. Photograph a range, with or without every texture.
-- **Worn by** on the Clothes page and in the Clothes layer chooses who is in the picture. **Person** is the freemode ped in the base outfit. **Item only** hides the whole body, so the picture shows the piece alone. Item only needs the resource `evolent_studio_mannequin` started, without it the choice is not shown. A piece keeps its name either way, so taking it again replaces the picture.
+- **Worn by** on the Clothes page and in the Clothes layer chooses who is in the picture. **Person** is the freemode ped, shown as the part of the body the piece belongs to: a top on the torso and arms, trousers on the legs, a hat on the head. **Item only** hides the body, so the picture shows the piece alone; hats, glasses, masks and hair are told from the head by one more shot without the piece. **Mannequin** puts the piece on a plain mannequin in a colour you pick. It needs the resource `evolent_studio_mannequin` started, without it the choice is greyed out. A piece keeps its name whoever wears it, so taking it again replaces the picture.
 
 ### Icons and light
 
@@ -79,10 +79,11 @@ These are server exports. On the client, `exports.evolent_studio:GetImage(kind, 
 ### Config
 
 - `Props`: prop models that always show on the Props page.
-- `Clothes.Male` and `Clothes.Female`: the ped model, the face, the pose and the base outfit. `Base` lists the drawable of each component that the ped wears under the piece, the usual "nothing worn" values: arms 15, undershirt 15 (male) or 14 (female), tops 15, legs 21 (male) or 15 (female), shoes 34 (male) or 35 (female). Change them when your clothing packs use other numbers.
+- `Clothes.Male` and `Clothes.Female`: the ped model, the face, the pose and the base outfit. `Base` lists the drawable of each component that the ped wears under the piece, the usual "nothing worn" values: arms 15, undershirt 15 (male) or 14 (female), tops 15, legs 21 (male) or 15 (female), shoes 34 (male) or 35 (female). Change them when your clothing packs use other numbers. `Fitted` lists the arms that go under a base game top; add-on tops bring their own from the game data.
 - `Clothes.Regions`: the part of the body the camera frames, from the bones listed, with `pad` metres around them, `above` and `below` for extra room and `turn` to look from the side or the back.
-- `Clothes.Components` and `Clothes.PedProps`: the region of each category, `keep` to show only those components and the head, `hideHead` to cover the head in the backdrop colour and `pose` for a pose from `Clothes.Poses`.
-- `Clothes.HeadCover`: the size and height of the ball that covers the head.
+- `Clothes.Components` and `Clothes.PedProps`: the region of each category, `keep` to show only those components and the head, `hideHead` to cover the head in the backdrop colour, `bare` for pieces on the head that Item only cuts out with a shot without the piece, `crop` to cut the picture to the region, `mannequin` for the set of mannequin parts and `pose` for a pose from `Clothes.Poses`.
+- `Clothes.HeadCover`: the rounded covers drawn over the head and the neck, each with its size and its place from the head bone in metres.
+- `Clothes.Mannequin`: the models, bones and texture of the mannequin parts and the `Sets` of parts a category is shown on. A part name ending in `_slim` lies deeper under the clothes.
 
 The camera of a clothing category can be kept in the Studio tab. It is used for that category of both genders until the other gender gets its own.
 

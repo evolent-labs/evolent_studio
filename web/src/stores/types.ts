@@ -55,7 +55,7 @@ export type Queue = {
   failed: { id: string; error: string }[];
 };
 export type Place = 'green' | 'here' | 'garage' | 'saved';
-export type WornBy = 'person' | 'item';
+export type WornBy = 'person' | 'item' | 'mannequin';
 export type Settings = Look & {
   rot: number;
   height: number;
@@ -84,6 +84,7 @@ export type Settings = Look & {
   rig: number;
   itemRig: number;
   wornBy: WornBy;
+  mannequinColour: string;
   neon: 'off' | 'on';
   neonColour: string;
   indicators: 'off' | 'left' | 'right' | 'both';

@@ -49,6 +49,16 @@ function car.loadModel(model)
     return hash
 end
 
+local function deleteAttached(carState)
+    for _, entity in ipairs(carState.attached or {}) do
+        if DoesEntityExist(entity) then
+            DeleteEntity(entity)
+        end
+    end
+
+    carState.attached = nil
+end
+
 local function exists(vehicle)
     return vehicle ~= nil and DoesEntityExist(vehicle)
 end
@@ -542,6 +552,7 @@ function car.spawn(session, model)
 
     local carState = session.car
     carState.spawnCount += 1
+    deleteAttached(carState)
 
     if exists(carState.entity) then
         DeleteEntity(carState.entity)
@@ -575,6 +586,7 @@ function car.spawn(session, model)
     carState.turn = 0.0
     carState.hidesHead = false
     carState.crop = false
+    carState.cutsNeck = false
     carState.piece = nil
     carState.isCutFromBare = false
     carState.pose = nil
@@ -621,8 +633,10 @@ end
 ---@field turn? number
 ---@field hidesHead? boolean
 ---@field crop? boolean
+---@field cutsNeck? boolean
 ---@field piece? ClothingPiece
 ---@field isCutFromBare? boolean
+---@field attached? integer[]
 ---@field camera? table
 
 ---Puts a prop or a person in the studio in place of the subject that is there.
@@ -632,9 +646,13 @@ end
 function car.swap(session, entity, subject)
     local carState = session.car
 
+    deleteAttached(carState)
+
     if exists(carState.entity) and carState.entity ~= entity then
         DeleteEntity(carState.entity)
     end
+
+    carState.attached = subject.attached
 
     carState.entity = entity
     carState.kind = subject.kind
@@ -646,6 +664,7 @@ function car.swap(session, entity, subject)
     carState.turn = subject.turn or 0.0
     carState.hidesHead = subject.hidesHead == true
     carState.crop = subject.crop == true
+    carState.cutsNeck = subject.cutsNeck == true
     carState.piece = subject.piece
     carState.isCutFromBare = subject.isCutFromBare == true
     carState.pose = nil
@@ -661,6 +680,8 @@ function car.swap(session, entity, subject)
 end
 
 function car.remove(session)
+    deleteAttached(session.car)
+
     if exists(session.car.entity) then
         DeleteEntity(session.car.entity)
     end

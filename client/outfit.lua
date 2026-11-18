@@ -223,13 +223,7 @@ local function keptSlots(category, piece)
     return kept
 end
 
-local function whyNotWearable(ped, piece, wornBy)
-    local isHeadTest = wornBy == 'head' or wornBy == 'blend'
-
-    if isHeadTest and not mannequin.hasHead(ped, piece.gender, mannequin.TEST_HEAD) then
-        return mannequin.NOT_LOADED
-    end
-
+local function whyNotWearable(ped, piece)
     if piece.drawable >= drawableCount(ped, piece.slot, piece.isProp) then
         return 'This piece does not exist for this gender'
     end
@@ -313,23 +307,12 @@ end
 ---@return boolean coversHead
 local function dress(ped, look, category, piece, wornBy)
     SetPedDefaultComponentVariation(ped)
+    blendFace(ped, look)
 
-    if wornBy == 'person' or wornBy == 'item' then
-        blendFace(ped, look)
-    end
-
-    if wornBy == 'item' then
-        hideBody(ped)
-    else
+    if wornBy == 'person' then
         dressBody(ped, look, category, piece)
-    end
-
-    if wornBy == 'head' or wornBy == 'blend' then
-        mannequin.wearHead(ped, piece.gender, mannequin.TEST_HEAD)
-    end
-
-    if wornBy == 'blend' then
-        blendFace(ped, look)
+    else
+        hideBody(ped)
     end
 
     ClearAllPedProps(ped)
@@ -337,11 +320,15 @@ local function dress(ped, look, category, piece, wornBy)
     Wait(0)
     Wait(0)
 
+    if wornBy == 'mannequin' then
+        return not mannequin.hasHead(mannequin.setOf(category))
+    end
+
     if wornBy == 'item' then
         return category.bare ~= true
     end
 
-    return wornBy == 'person' and category.hideHead == true
+    return category.hideHead == true
 end
 
 local function holdPose(ped, pose)
@@ -453,7 +440,7 @@ function outfit.spawn(session, name)
     end
 
     local wornBy = mannequin.wornBy(session)
-    local problem = whyNotWearable(ped, piece, wornBy)
+    local problem = whyNotWearable(ped, piece)
 
     if problem then
         DeleteEntity(ped)
@@ -487,6 +474,18 @@ function outfit.spawn(session, name)
         return nil, 'The bones of this region are not in config.lua'
     end
 
+    local parts
+
+    if wornBy == 'mannequin' then
+        mannequin.paint(session.settings.mannequinColour)
+        parts, problem = mannequin.attach(ped, piece.gender, mannequin.setOf(category))
+
+        if not parts then
+            DeleteEntity(ped)
+            return nil, problem
+        end
+    end
+
     car.swap(session, ped, {
         kind = 'clothing',
         name = name,
@@ -495,16 +494,14 @@ function outfit.spawn(session, name)
         high = high,
         turn = tonumber(region.turn) or 0.0,
         hidesHead = coversHead,
-        crop = category.crop == true and wornBy == 'person',
+        crop = category.crop == true and wornBy ~= 'item',
+        cutsNeck = wornBy == 'mannequin' and mannequin.endsAtNeck(mannequin.setOf(category)),
         piece = piece,
+        attached = parts,
         isCutFromBare = category.bare == true and wornBy == 'item',
         camera = presetOf(session, piece),
     })
     nui.send('subject', { kind = 'clothing', name = name })
-
-    if session.headTest then
-        lib.print.info(('head test %s: %s'):format(wornBy, mannequin.describeHead(ped, piece.gender, mannequin.TEST_HEAD)))
-    end
 
     return ped
 end
@@ -587,14 +584,16 @@ function outfit.coverHead(session, colour)
     local carState = session.car
     local ped = carState.entity
 
-    if not carState.hidesHead or not ped or not DoesEntityExist(ped) then
+    if not ped or not DoesEntityExist(ped) or not carState.hidesHead and not carState.cutsNeck then
         return
     end
 
     local at = GetPedBoneCoords(ped, BONES.SKEL_Head, 0.0, 0.0, 0.0)
     local heading = math.rad(GetEntityHeading(ped))
 
-    for _, shape in ipairs(config.Clothes.HeadCover) do
+    local shapes = carState.cutsNeck and config.Clothes.Mannequin.NeckCut or config.Clothes.HeadCover
+
+    for _, shape in ipairs(shapes) do
         drawCover(shape, at, heading, colour)
     end
 end

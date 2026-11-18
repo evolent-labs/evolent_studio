@@ -34,7 +34,7 @@ studioSettings.BACKGROUNDS = setOf({ 'none', 'solid', 'linear', 'radial', 'studi
 studioSettings.FRAMES = setOf({ 'fit', 'icon', 'custom', '16:9', '3:2', '4:3', '1:1', '4:5' })
 studioSettings.INDICATORS = setOf({ 'off', 'left', 'right', 'both' })
 studioSettings.WEIGHTS = setOf({ 400, 600, 800 })
-studioSettings.WORN_BY = setOf({ 'person', 'item' })
+studioSettings.WORN_BY = setOf({ 'person', 'item', 'mannequin' })
 
 local clamp = util.clamp
 
@@ -184,6 +184,7 @@ function studioSettings.sanitize(input, fallback)
         rig = clamp(input.rig, 0, 100, 0),
         itemRig = clamp(input.itemRig, 0, 100, 60),
         wornBy = oneOf(input.wornBy, studioSettings.WORN_BY, 'person'),
+        mannequinColour = util.hexColour(input.mannequinColour, '#e4e4e7'),
 
         width = studioSettings.WIDTHS[width] and width or fallback.width or 800,
         frame = oneOf(input.frame, studioSettings.FRAMES, 'fit'),
