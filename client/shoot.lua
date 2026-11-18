@@ -14,6 +14,8 @@ local REPAINT_WAIT_MS = 700
 local SCREENSHOT_TIMEOUT_MS = 15000
 local SCREENSHOT_RESOURCES = { 'screencapture', 'screenshot-basic' }
 local HD_AREA_RADIUS = 50.0
+local STILL_COPY_MS = 250
+local STILL_RETURN_MS = 150
 
 local SHOTS = {
     { key = 'black', primary = { 0, 0, 0 }, secondary = { 0, 0, 0 }, backdrop = 'black' },
@@ -110,6 +112,27 @@ local function takeShots(session, vehicle, model, resource, steps, onLayer, plan
     return shots
 end
 
+---Takes the shots behind a still picture of the studio as it stood, so nobody sees the backdrop flip or the subject
+---jump to the middle of the screen.
+local function takeShotsUnseen(session, ...)
+    nui.holdStill(true)
+    Wait(STILL_COPY_MS)
+
+    session.isShooting = true
+    local shots, problem = takeShots(session, ...)
+    session.isShooting = false
+    session.scene.backdrop = nil
+    session.camera.skipSmoothing = true
+    ClearHdArea()
+
+    return shots, problem
+end
+
+local function showStudioAgain()
+    Wait(STILL_RETURN_MS)
+    nui.holdStill(false)
+end
+
 ---Spawns the model, takes the three shots and has the page cut them into layers.
 ---@param session StudioSession
 ---@param model string
@@ -139,11 +162,8 @@ function shoot.shoot(session, model, onLayer)
 
     local steps = studioSettings.isOnLocation(session.settings) and PAINT_SHOTS or #SHOTS
 
-    session.isShooting = true
-    local shots, shotProblem = takeShots(session, vehicle, model, resource, steps, onLayer)
-    session.isShooting = false
-    session.scene.backdrop = nil
-    ClearHdArea()
+    local shots, shotProblem = takeShotsUnseen(session, vehicle, model, resource, steps, onLayer)
+    showStudioAgain()
 
     if not shots then
         if not state.isStale(session) then
@@ -224,16 +244,14 @@ function shoot.shootImage(session, key, onLayer)
 
     local steps = isOnLocation and SCENE_IMAGE_SHOTS or #plan
 
-    session.isShooting = true
-    local shots, shotProblem = takeShots(session, entity, key, resource, steps, onLayer, plan, kind)
-    session.isShooting = false
-    session.scene.backdrop = nil
-    ClearHdArea()
+    local shots, shotProblem = takeShotsUnseen(session, entity, key, resource, steps, onLayer, plan, kind)
 
     if plan ~= IMAGE_SHOTS and session.car.entity == entity then
         outfit.showFormAlone(session, false)
         outfit.showPiece(session, true)
     end
+
+    showStudioAgain()
 
     if not shots then
         if not state.isStale(session) then

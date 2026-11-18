@@ -16,6 +16,12 @@ function nui.send(kind, data)
     SendNUIMessage(data)
 end
 
+---Has the page hold the picture of the game it shows right now, or let go of it, so the shots behind it are not seen.
+---@param isHeld boolean
+function nui.holdStill(isHeld)
+    SendNUIMessage({ still = isHeld })
+end
+
 ---Sends a job to the page and waits for its answer; nil after the timeout.
 ---@param message table
 ---@return table?

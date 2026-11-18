@@ -1,3 +1,4 @@
+import { listenForStill } from './still';
 import { nui } from './nui';
 import {
   boxRect,
@@ -1150,6 +1151,8 @@ export function imageFor(kind: string, name: string, version?: number) {
 }
 
 export function listenForJobs() {
+  listenForStill();
+
   addEventListener('message', (event) => {
     const request = event.data;
     if (!request || typeof request !== 'object' || typeof request.id !== 'number') return;
