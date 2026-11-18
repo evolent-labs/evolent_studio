@@ -4,7 +4,7 @@ local util = require 'shared.util'
 local net = {}
 
 local PREFIX = 'evolent_studio:'
-local LATENT_BPS = 200000
+local LATENT_BPS = 1000000
 
 ---@param name string
 ---@param handler function
