@@ -111,7 +111,7 @@ return {
             [8] = { region = 'chest', keep = { 3 }, hideHead = true },
             [9] = { region = 'chest', keep = { 3 }, hideHead = true },
             [10] = { region = 'chest', keep = { 3, 11 }, hideHead = true },
-            [11] = { region = 'chest', keep = { 3, 8, 10 }, hideHead = true },
+            [11] = { region = 'chest', keep = { 3 }, hideHead = true },
         },
 
         PedProps = {

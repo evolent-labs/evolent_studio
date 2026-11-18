@@ -246,7 +246,7 @@ local function blendFace(ped, look)
     waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, PRELOAD_TIMEOUT_MS)
 end
 
----The parts the game puts on together with a piece, such as the arms that fit under a top.
+---The arms the game puts on together with a piece, so no skin pokes through a top.
 ---@param ped integer
 ---@param look table
 ---@param piece ClothingPiece
@@ -274,7 +274,7 @@ local function partsWornWith(ped, look, piece)
     for index = 0, GetShopPedApparelForcedComponentCount(hash) - 1 do
         local _, drawable, slot = GetForcedComponent(hash, index)
 
-        if subjects.COMPONENTS[slot] and slot ~= piece.slot and drawable >= 0 and drawable < drawableCount(ped, slot, false) then
+        if slot == ARMS and slot ~= piece.slot and drawable >= 0 and drawable < drawableCount(ped, slot, false) then
             parts[slot] = drawable
         end
     end
