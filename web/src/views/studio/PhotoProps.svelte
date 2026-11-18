@@ -150,7 +150,7 @@
 {/if}
 {#if real || settings.frame !== 'custom'}
   <span class="plab">Picture size</span>
-  <div class="opts" class:two={settings.frame === 'icon'}>
+  <div class="opts" class:three={settings.frame !== 'icon'} class:two={settings.frame === 'icon'}>
     {#each sizes as size (size.value)}
       <button type="button" class="opt sized" class:on={settings.width === size.value} onclick={() => pickWidth(size.value)}><b>{size.label}</b><span>{size.value} px</span></button>
     {/each}

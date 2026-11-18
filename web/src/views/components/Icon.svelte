@@ -4,6 +4,21 @@
   const rect = (x: number, y: number, w: number, h: number, rx: number) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"></rect>`;
 
+  function cog() {
+    const at = (radius: number, degrees: number) => {
+      const turn = (degrees * Math.PI) / 180;
+      return `${(12 + radius * Math.cos(turn)).toFixed(2)} ${(12 + radius * Math.sin(turn)).toFixed(2)}`;
+    };
+    const points: string[] = [];
+
+    for (let tooth = 0; tooth < 8; tooth++) {
+      const middle = tooth * 45;
+      points.push(at(6.6, middle - 15), at(9.2, middle - 9), at(9.2, middle + 9), at(6.6, middle + 15));
+    }
+
+    return `M${points.join('L')}Z`;
+  }
+
   const RAYS = 'M12 2.8V5M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5';
 
   const ICONS: Record<string, string> = {
@@ -45,7 +60,7 @@
     copy: rect(8.5, 8.5, 12, 12, 1.5) + path('M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5'),
     frame: path('M7 3v14h14M3 7h14v14'),
     layers: path('M12 3.5 21 8l-9 4.5L3 8z', 'M3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5'),
-    gear: circle(12, 12, 2) + circle(12, 12, 5.8) + path('M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4M5.5 5.5l2.4 2.4M16.1 16.1l2.4 2.4M5.5 18.5l2.4-2.4M16.1 7.9l2.4-2.4'),
+    gear: circle(12, 12, 3) + path(cog()),
     link: path('M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
     upload: path('M12 15.5v-11M7.5 8.5l4.5-4 4.5 4', 'M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3'),
     trash: path('M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2', 'M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12'),

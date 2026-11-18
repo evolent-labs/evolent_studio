@@ -125,7 +125,7 @@
           <button type="button" class="row" class:on onclick={() => fleet.toggle(vehicle.id)}>
             <span class="box" class:on>{#if on}<Icon name="check" />{/if}</span>
             <span class="mid">
-              <b>{vehicle.name}</b>
+              <b title={vehicle.name}>{vehicle.name}</b>
               <span class="under">
                 {#if status === 'failed' && vehicle.error}
                   <span class="sub red" title={vehicle.error}>{vehicle.error}</span>

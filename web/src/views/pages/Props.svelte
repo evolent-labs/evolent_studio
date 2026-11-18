@@ -117,7 +117,7 @@
           <button type="button" class="row" class:on onclick={() => props.toggle(prop.id)}>
             <span class="box" class:on>{#if on}<Icon name="check" />{/if}</span>
             <span class="mid">
-              <b>{prop.id}</b>
+              <b title={prop.id}>{prop.id}</b>
               <span class="under">
                 <span class="sub" class:red={status === 'failed' && !!prop.error}>{status === 'failed' && prop.error ? prop.error : origin(prop.added, prop.sizeKb)}</span>
               </span>

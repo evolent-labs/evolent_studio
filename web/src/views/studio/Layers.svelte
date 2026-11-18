@@ -54,7 +54,7 @@
     const list: Row[] = [
       { id: 'photo', icon: 'frame', name: 'Photo', sub: photoSub },
       { id: 'camera', icon: 'camera', name: 'Camera', sub: angleName },
-      { id: 'light', icon: 'bulb', name: 'Light', sub: lightParts.filter(Boolean).join(', ') || 'Colour light off' },
+      { id: 'light', icon: 'bulb', name: 'Light', sub: lightParts.filter(Boolean).join(', ').replace(/^./, (first) => first.toUpperCase()) || 'Colour light off' },
     ];
 
     if (!real) list.push(...items(false));

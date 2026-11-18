@@ -84,9 +84,9 @@
 }
 
 .accent:hover:not(:disabled) {
-  background: var(--ac);
+  background: var(--acb);
   border-color: var(--ac);
-  color: var(--acfg);
+  color: var(--ac);
 }
 
 .accent:disabled {

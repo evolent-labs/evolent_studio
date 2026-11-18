@@ -260,7 +260,7 @@ body {
 .vp button:focus-visible,
 .vp input:focus-visible {
   outline: 2px solid var(--ac);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .vp *::-webkit-scrollbar {
