@@ -57,6 +57,14 @@ local function deleteAttached(carState)
     end
 
     carState.attached = nil
+
+    for _, entity in ipairs(carState.alone or {}) do
+        if DoesEntityExist(entity) then
+            DeleteEntity(entity)
+        end
+    end
+
+    carState.alone = nil
 end
 
 local function exists(vehicle)
@@ -589,6 +597,7 @@ function car.spawn(session, model)
     carState.covers = nil
     carState.piece = nil
     carState.isCutFromBare = false
+    carState.formAlone = nil
     carState.pose = nil
     carState.rest = nil
     carState.isSettling = false
@@ -636,6 +645,7 @@ end
 ---@field covers? table[]
 ---@field piece? ClothingPiece
 ---@field isCutFromBare? boolean
+---@field formAlone? string
 ---@field attached? integer[]
 ---@field camera? table
 
@@ -667,6 +677,7 @@ function car.swap(session, entity, subject)
     carState.covers = subject.covers
     carState.piece = subject.piece
     carState.isCutFromBare = subject.isCutFromBare == true
+    carState.formAlone = subject.formAlone
     carState.pose = nil
     carState.goal = nil
     carState.rest = nil

@@ -27,7 +27,7 @@ import {
 export type Fix = { bright: number; contrast: number; saturation: number; warm: number };
 export type Layers = { black: string; primary: string; secondary: string; fix?: Fix };
 type Shots = Layers & { white?: string };
-type ImageShots = { black: string; white?: string; bare?: string };
+type ImageShots = { black: string; white?: string; bare?: string; form?: string; formWhite?: string };
 
 const fixOf = (look?: Look): Fix | undefined => {
   if (!look || !corrected(look)) return undefined;
@@ -941,10 +941,39 @@ function finish(surface: Surface, fix?: Fix, look?: Look, limit?: number) {
   return encode(surface.canvas, look, limit);
 }
 
+async function onForm(piece: Mask, worn: Uint8ClampedArray, formShot: string, formWhiteShot: string, box?: number[]) {
+  const { width, height } = piece;
+  const [formImage, formWhite] = await Promise.all([load(formShot), load(formWhiteShot)]);
+  const form = pixels(formImage);
+  const formData = form.data.data;
+  const whiteData = pixels(formWhite).data.data;
+  const mask = buildMatte(formData, whiteData, width, height, box, backdropByChange(formData, whiteData, width, height));
+
+  clearRim(mask);
+
+  for (let i = 0; i < mask.alpha.length; i++) {
+    const over = piece.alpha[i];
+    if (over <= 0) continue;
+
+    const at = i * 4;
+    for (let n = 0; n < 3; n++) formData[at + n] = worn[at + n] * over + formData[at + n] * (1 - over);
+
+    mask.alpha[i] = over + mask.alpha[i] * (1 - over);
+    if (mask.alpha[i] > 0.5) mask.grid[mask.cellOf(i)] = 1;
+  }
+
+  form.context.putImageData(form.data, 0, 0);
+  keepCarOnly(mask, box);
+  dropStrays(mask);
+
+  return { image: await load(form.canvas.toDataURL('image/png')), mask };
+}
+
 async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][], limit?: number, crop?: boolean) {
   if (!shots.white) throw new Error('The white backdrop shot is missing');
 
-  const [image, white] = await Promise.all([load(shots.black), load(shots.white)]);
+  const [worn, white] = await Promise.all([load(shots.black), load(shots.white)]);
+  let image = worn;
   const width = image.width;
   const height = image.height;
   const chosen = lookOf(key);
@@ -953,11 +982,13 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
 
   const blackData = pixels(image).data.data;
   const whiteData = pixels(white).data.data;
-  const mask = buildMatte(blackData, whiteData, width, height, box, backdropByChange(blackData, whiteData, width, height));
+  let mask = buildMatte(blackData, whiteData, width, height, box, backdropByChange(blackData, whiteData, width, height));
   clearRim(mask);
   if (shots.bare) dropUnchanged(mask, blackData, pixels(await load(shots.bare)).data.data);
   keepCarOnly(mask, box);
   dropStrays(mask);
+
+  if (shots.form && shots.formWhite) ({ image, mask } = await onForm(mask, blackData, shots.form, shots.formWhite, box));
 
   const seen = findCarBounds(mask, 'subject');
   const subject = look?.frame === 'icon' && !crop ? seen : (boxRect(box, width, height) ?? seen);

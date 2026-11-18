@@ -1,5 +1,7 @@
 import type { OpenMessage } from './protocol';
-import type { Block, Tab } from './types';
+import type { Block, Mannequin, Tab } from './types';
+
+const NO_MANNEQUIN: Mannequin = { status: 'missing', forms: [], usual: {}, components: {}, props: {} };
 
 class Session {
   open = $state(false);
@@ -7,7 +9,7 @@ class Session {
   ace = $state('');
   accent = $state('#C3FF00');
   limitKb = $state(64);
-  mannequin = $state(false);
+  mannequin = $state.raw<Mannequin>(NO_MANNEQUIN);
   tab = $state<Tab>('vehicles');
   closed = $state(false);
 
@@ -17,8 +19,12 @@ class Session {
     this.ace = message.ace || '';
     this.accent = message.accent || '#C3FF00';
     this.limitKb = message.limitKb || 64;
-    this.mannequin = !!message.mannequin;
+    this.setMannequin(message.mannequin);
     this.closed = false;
+  }
+
+  setMannequin(mannequin?: Partial<Mannequin>) {
+    this.mannequin = mannequin?.status === 'ready' ? { ...NO_MANNEQUIN, ...mannequin } : { ...NO_MANNEQUIN, status: mannequin?.status || 'missing' };
   }
 
   setClosed(closed: boolean) {

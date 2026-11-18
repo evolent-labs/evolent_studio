@@ -1,5 +1,6 @@
 import { fleet } from './fleet.svelte';
-import type { Category, Gender, ImageKind, Piece, SubjectKind, WornBy } from './types';
+import { session } from './session.svelte';
+import type { BodyPart, Category, Gender, ImageKind, MannequinForm, Piece, SubjectKind, WornBy } from './types';
 
 export const GENDERS: [Gender, string][] = [
   ['male', 'Male'],
@@ -12,9 +13,42 @@ export const WORN_BY: [WornBy, string][] = [
 ];
 export const WORN_BY_HINTS: Record<WornBy, string> = {
   person: 'A person in the base outfit wears the piece.',
-  item: 'Only the piece is in the picture, with no body.',
-  mannequin: 'A plain mannequin in your colour wears the piece.',
+  item: 'Only the piece, with no body.',
+  mannequin: 'A plain shop form in your colour wears the piece.',
 };
+export const FORM_NAMES: Record<string, string> = {
+  auto: 'Auto',
+  full: 'Full body',
+  torso: 'Torso',
+  torsoHead: 'Torso with head',
+  legs: 'Legs',
+  head: 'Head',
+  arm: 'Arm',
+  wholeArm: 'Whole arm',
+  shins: 'Lower legs',
+};
+export const MANNEQUIN_NOTES = {
+  ready: '',
+  missing: 'Start evolent_studio_mannequin on the server to use it',
+  old: 'Update evolent_studio_mannequin, this version has no shop forms',
+};
+
+export const formName = (id: string) => FORM_NAMES[id] || id;
+export const formKey = (gender: Gender) => (gender === 'female' ? 'mannequinFormFemale' : 'mannequinFormMale');
+
+export function bodyPartOf(isProp: boolean, slot: number): BodyPart | undefined {
+  return (isProp ? session.mannequin.props : session.mannequin.components)[String(slot)];
+}
+
+export function formFor(picked: string, part: BodyPart | undefined): { form?: MannequinForm; isUsual: boolean } {
+  const forms = session.mannequin.forms;
+  const own = picked !== 'auto' ? forms.find((form) => form.id === picked) : undefined;
+
+  if (own && part && own.carries.includes(part)) return { form: own, isUsual: false };
+
+  const usual = part ? session.mannequin.usual[part] : undefined;
+  return { form: forms.find((form) => form.id === (usual || 'full')), isUsual: true };
+}
 export const CATEGORIES: Category[] = [
   { slot: 11, isProp: false, label: 'Tops' },
   { slot: 8, isProp: false, label: 'Undershirts' },
@@ -33,7 +67,7 @@ export const CATEGORIES: Category[] = [
   { slot: 6, isProp: true, label: 'Watches' },
   { slot: 7, isProp: true, label: 'Bracelets' },
 ];
-export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop', 'Without the piece'];
+export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop', 'Without the piece', 'Form on black', 'Form on white'];
 export const KIND_NAMES: Record<SubjectKind, string> = { vehicle: 'Car', prop: 'Prop', clothing: 'Clothes' };
 export const KIND_WORDS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'prop', clothing: 'piece' };
 export const KIND_ICONS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'box', clothing: 'shirt' };

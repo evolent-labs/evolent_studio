@@ -22,6 +22,7 @@ local PLACE_LOAD_TIMEOUT_MS = 5000
 local COLLISION_TIMEOUT_MS = 5000
 local PANEL_OFFSET = { x = 0.288, y = 0.0, scale = 1.7 }
 local SHOOTING_LOD_SCALE = 1.0
+local WORN_KEYS = { 'wornBy', 'mannequinFormMale', 'mannequinFormFemale' }
 local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower' }
 local BACKDROP_COLOURS = {
     green = { 0, 255, 0 },
@@ -385,7 +386,7 @@ net.on('open', function(data)
         places = session.places,
         styles = data.styles,
         cameras = session.cameras,
-        mannequin = mannequin.isStarted(),
+        mannequin = mannequin.view(),
         images = data.images,
         upload = data.upload,
     })
@@ -502,7 +503,7 @@ nui.onStudioAction('settings', function(session, data)
         look.apply(session)
     end
 
-    if settings.wornBy ~= before.wornBy and session.car.kind == 'clothing' then
+    if util.changed(WORN_KEYS, before, settings) and session.car.kind == 'clothing' then
         subject.refresh(session)
     elseif settings.mannequinColour ~= before.mannequinColour and session.car.attached then
         mannequin.paint(settings.mannequinColour)

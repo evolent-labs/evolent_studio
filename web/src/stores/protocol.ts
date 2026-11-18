@@ -1,4 +1,5 @@
 import type {
+  Mannequin,
   Block,
   CameraPreset,
   Garage,
@@ -25,7 +26,7 @@ export type OpenMessage = {
   styles?: Style[];
   places?: SavedPlace[];
   cameras?: Record<string, CameraPreset>;
-  mannequin?: boolean;
+  mannequin?: Partial<Mannequin>;
   upload?: Upload;
   queue?: Queue | null;
 };
@@ -65,7 +66,7 @@ export type NuiMessage =
   | { type: 'images'; props?: Picture[]; clothes?: Picture[] }
   | ({ type: 'camera' } & Partial<CameraPreset>)
   | { type: 'cameras'; cameras?: Record<string, CameraPreset> }
-  | { type: 'mannequin'; ready?: boolean }
+  | ({ type: 'mannequin' } & Partial<Mannequin>)
   | ImageRowMessage
   | PlacesMessage;
 

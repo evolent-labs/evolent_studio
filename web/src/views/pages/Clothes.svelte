@@ -2,9 +2,23 @@
   import { untrack } from 'svelte';
   import '../../styles/vehicles.css';
   import '../../styles/studio.css';
-  import { session, queue, clothes, CATEGORIES, GENDERS, parseClothing, type Status } from '../../stores';
+  import {
+    session,
+    queue,
+    clothes,
+    studio,
+    go,
+    bodyPartOf,
+    formFor,
+    formKey,
+    formName,
+    CATEGORIES,
+    GENDERS,
+    WORN_BY,
+    parseClothing,
+    type Status,
+  } from '../../stores';
   import Icon from '../components/Icon.svelte';
-  import WornBy from '../components/WornBy.svelte';
 
   const LABEL: Record<Status, string> = {
     ready: 'Ready',
@@ -56,6 +70,21 @@
     return piece.textures === 1 ? '1 texture' : `${piece.textures} textures`;
   }
 
+  const wornBy = $derived(WORN_BY.find(([id]) => id === studio.settings.wornBy)?.[1]);
+  const form = $derived.by(() => {
+    if (studio.settings.wornBy !== 'mannequin') return '';
+
+    const part = bodyPartOf(clothes.category.isProp, clothes.category.slot);
+    const picked = formFor(studio.settings[formKey(clothes.gender)], part).form;
+    return picked ? formName(picked.id) : '';
+  });
+
+  function openLayer() {
+    if (studio.kind !== 'clothing') clothes.show(clothes.rows[0]?.drawable || 0);
+    studio.layer = 'car';
+    go('studio');
+  }
+
   function typeRange(side: 'from' | 'to', event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const value = Math.max(0, Math.min(Math.max(0, clothes.drawables - 1), Math.round(+input.value || 0)));
@@ -102,7 +131,11 @@
       </div>
       <div class="carrow every">
         <span>Worn by</span>
-        <WornBy />
+        <div class="readout">
+          <span class="chip">{wornBy}</span>
+          {#if form}<span class="chip">{form}</span>{/if}
+          <button type="button" class="second" title="Opens the Clothes layer of the Studio" onclick={openLayer}>Change</button>
+        </div>
       </div>
     </div>
     <div class="visible">

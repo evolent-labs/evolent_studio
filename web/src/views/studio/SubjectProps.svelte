@@ -10,6 +10,7 @@
     CATEGORIES,
     GENDERS,
     KIND_NAMES,
+    MANNEQUIN_NOTES,
     WORN_BY_HINTS,
     categoryOf,
     clothingName,
@@ -23,7 +24,9 @@
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
   import ColourPicker from '../components/ColourPicker.svelte';
+  import Dropdown from '../components/Dropdown.svelte';
   import WornBy from '../components/WornBy.svelte';
+  import MannequinForms from './MannequinForms.svelte';
 
   const KINDS: SubjectKind[] = ['vehicle', 'prop', 'clothing'];
 
@@ -169,31 +172,21 @@
     <p class="quiet">Type a model name, or step through the prop list with the arrows.</p>
   {/if}
 {:else if studio.kind === 'clothing' && piece}
-  <span class="plab">Who wears it</span>
-  <div class="seg wide">
-    {#each GENDERS as [gender, label] (gender)}
-      <button type="button" class:on={piece.gender === gender} onclick={() => pickGender(gender)}>{label}</button>
-    {/each}
+  <span class="plab">Piece</span>
+  <div class="pieceline">
+    <div class="seg">
+      {#each GENDERS as [gender, label] (gender)}
+        <button type="button" class:on={piece.gender === gender} onclick={() => pickGender(gender)}>{label}</button>
+      {/each}
+    </div>
+    <Dropdown label="Category" value={clothes.category} options={CATEGORIES.map((category) => ({ value: category, label: category.label }))} onchange={pickCategory} />
   </div>
-  <span class="plab">Worn by</span>
-  <WornBy wide />
-  <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
-  {#if settings.wornBy === 'mannequin'}
-    <ColourPicker label="Mannequin colour" value={settings.mannequinColour} onchange={(mannequinColour) => studio.change({ mannequinColour }, true)} />
-  {/if}
-  <span class="plab">Category</span>
-  <div class="opts two">
-    {#each CATEGORIES as category (`${category.isProp}:${category.slot}`)}
-      <button type="button" class="opt" class:on={category.isProp === piece.isProp && category.slot === piece.slot} onclick={() => pickCategory(category)}>{category.label}</button>
-    {/each}
-  </div>
-  <span class="plab">Drawable</span>
-  <div class="carpick">
+  <div class="carpick numbered">
     <button type="button" class="sq" aria-label="Drawable before" onclick={() => stepDrawable(-1)}><Icon name="back" /></button>
     <input type="number" min="0" max={Math.max(0, clothes.drawables - 1)} aria-label="Drawable" value={piece.drawable} onchange={typeDrawable} />
     <button type="button" class="sq fwd" aria-label="Drawable after" onclick={() => stepDrawable(1)}><Icon name="back" /></button>
   </div>
-  <p class="quiet">{clothes.counting ? 'Reading the pieces in game' : `${clothes.drawables} drawables in this category`}</p>
+  <p class="quiet">{clothes.counting ? 'Reading the pieces in game' : `Pieces 0 to ${Math.max(0, clothes.drawables - 1)} in this category`}</p>
   <div class="carrow">
     <span>Texture {piece.texture + 1} of {textures}</span>
     <div class="seg">
@@ -201,11 +194,19 @@
       <button type="button" aria-label="Texture after" onclick={() => stepTexture(1)}>Next</button>
     </div>
   </div>
-  <span class="plab">Camera for {genderName} {categoryName}</span>
+  <span class="plab">Worn by<em class="scope">All clothes photos</em></span>
+  <WornBy />
+  <p class="quiet">{MANNEQUIN_NOTES[session.mannequin.status] ? `${WORN_BY_HINTS[settings.wornBy]} Mannequin: ${MANNEQUIN_NOTES[session.mannequin.status].toLowerCase()}.` : WORN_BY_HINTS[settings.wornBy]}</p>
+  {#if settings.wornBy === 'mannequin' && session.mannequin.status === 'ready'}
+    <span class="plab">Mannequin form<em class="scope">{piece.gender === 'female' ? 'Female pieces' : 'Male pieces'}</em></span>
+    <MannequinForms {piece} category={categoryName} />
+    <ColourPicker label="Mannequin colour" value={settings.mannequinColour} onchange={(mannequinColour) => studio.change({ mannequinColour }, true)} />
+  {/if}
+  <span class="plab">Camera<em class="scope">{piece.gender === 'female' ? 'Female' : 'Male'} {categoryName}</em></span>
   <p class="quiet lead">
-    {#if ownCamera}This category has its own camera. It comes back every time a piece of it is in the studio.
-    {:else if borrowedCamera}This category uses the camera kept for the other gender. Keep one to give it its own.
-    {:else}This category uses the studio camera. Turn the camera, then keep it for every piece of this category.{/if}
+    {#if ownCamera}Kept for this category.
+    {:else if borrowedCamera}Uses the camera kept for the other gender.
+    {:else}Uses the studio camera. Turn it, then keep it for this category.{/if}
   </p>
   <div class="acts small">
     <button type="button" class="act" onclick={() => studio.keepCamera(piece.gender, piece.isProp, piece.slot, true)}><Icon name="camera" /><span>Keep this camera</span></button>

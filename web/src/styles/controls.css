@@ -383,3 +383,134 @@
   flex: 0 0 15px;
   stroke-width: 2;
 }
+
+.track {
+  position: relative;
+  display: block;
+}
+
+.track .tick {
+  position: absolute;
+  left: calc(8px + (100% - 16px) * var(--at));
+  top: 0;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--border-hover);
+  pointer-events: none;
+}
+
+.track input {
+  position: relative;
+  display: block;
+}
+
+.todefault {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  padding: 0;
+  vertical-align: -4px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--dim);
+}
+
+.todefault:hover {
+  color: var(--ac);
+}
+
+.todefault svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.75;
+}
+
+.scope {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--dim);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.4;
+  vertical-align: 1px;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.droppick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  background: var(--base-200);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.droppick:hover {
+  border-color: var(--border-hover);
+}
+
+.dropdown.open .droppick {
+  border-color: var(--ac);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.dropdown.open .chev {
+  transform: rotate(90deg);
+}
+
+.droplist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: 6px;
+  background: var(--base-200);
+  border: 1px solid var(--ac);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.droplist button {
+  min-height: 30px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.droplist button:hover {
+  background: var(--hover);
+}
+
+.droplist button.on {
+  background: var(--acs);
+  border-color: var(--acb);
+  color: var(--ac);
+  font-weight: 600;
+}

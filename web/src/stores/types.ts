@@ -56,6 +56,15 @@ export type Queue = {
 };
 export type Place = 'green' | 'here' | 'garage' | 'saved';
 export type WornBy = 'person' | 'item' | 'mannequin';
+export type BodyPart = 'head' | 'torso' | 'legs' | 'feet' | 'wrist';
+export type MannequinForm = { id: string; carries: BodyPart[] };
+export type Mannequin = {
+  status: 'ready' | 'missing' | 'old';
+  forms: MannequinForm[];
+  usual: Partial<Record<BodyPart, string>>;
+  components: Record<string, BodyPart>;
+  props: Record<string, BodyPart>;
+};
 export type Settings = Look & {
   rot: number;
   height: number;
@@ -85,6 +94,8 @@ export type Settings = Look & {
   itemRig: number;
   wornBy: WornBy;
   mannequinColour: string;
+  mannequinFormMale: string;
+  mannequinFormFemale: string;
   neon: 'off' | 'on';
   neonColour: string;
   indicators: 'off' | 'left' | 'right' | 'both';

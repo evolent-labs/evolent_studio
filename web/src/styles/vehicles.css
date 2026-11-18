@@ -425,3 +425,17 @@
   margin-top: 12px;
   border-bottom: 0;
 }
+
+.readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.readout .second {
+  min-height: 28px;
+  margin-left: 4px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}

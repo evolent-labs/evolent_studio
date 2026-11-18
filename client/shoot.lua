@@ -27,6 +27,10 @@ local IMAGE_SHOTS = {
     { key = 'white', backdrop = 'white' },
 }
 local BARE_SHOT = { key = 'bare', backdrop = 'black', isBare = true }
+local FORM_SHOTS = {
+    { key = 'form', backdrop = 'black', isFormAlone = true },
+    { key = 'formWhite', backdrop = 'white', isFormAlone = true },
+}
 local SCENE_IMAGE_SHOTS = 1
 
 ---The screenshot resource that is running, if any.
@@ -71,6 +75,10 @@ local function takeShots(session, vehicle, model, resource, steps, onLayer, plan
 
         if shot.isBare then
             outfit.showPiece(session, false)
+        end
+
+        if shot.isFormAlone and not session.car.alone and not outfit.showFormAlone(session, true) then
+            return nil, 'The mannequin head did not load'
         end
 
         if shot.primary then
@@ -207,6 +215,11 @@ function shoot.shootImage(session, key, onLayer)
 
     if session.car.isCutFromBare and not isOnLocation then
         plan = { IMAGE_SHOTS[1], IMAGE_SHOTS[2], BARE_SHOT }
+
+        if session.car.formAlone then
+            plan[#plan + 1] = FORM_SHOTS[1]
+            plan[#plan + 1] = FORM_SHOTS[2]
+        end
     end
 
     local steps = isOnLocation and SCENE_IMAGE_SHOTS or #plan
@@ -218,6 +231,7 @@ function shoot.shootImage(session, key, onLayer)
     ClearHdArea()
 
     if plan ~= IMAGE_SHOTS and session.car.entity == entity then
+        outfit.showFormAlone(session, false)
         outfit.showPiece(session, true)
     end
 
