@@ -15,7 +15,7 @@
   };
   const SKELETON = [70, 52, 64, 46, 58, 40];
 
-  const PITCH = 43;
+  const PITCH = 54;
   let scrollTop = $state(0);
   let viewHeight = $state(600);
   const first = $derived(Math.max(0, Math.floor(scrollTop / PITCH) - 4));
@@ -144,8 +144,10 @@
             <span class="box" class:on>{#if on}<Icon name="check" />{/if}</span>
             <span class="mid">
               <b>{clothes.category.label} {piece.drawable}</b>
-              <span class="code">{piece.name}</span>
-              <span class="sub" class:red={!!error}>{error || textures(piece)}</span>
+              <span class="under">
+                <span class="code">{piece.name}</span>
+                <span class="sub" class:red={!!error}>{error || textures(piece)}</span>
+              </span>
             </span>
             <span class="tag {status}">{LABEL[status]}</span>
           </button>

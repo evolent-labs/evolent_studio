@@ -18,7 +18,7 @@
   };
   const SKELETON = [70, 52, 64, 46, 58, 40];
 
-  const PITCH = 43;
+  const PITCH = 54;
   let scrollTop = $state(0);
   let viewHeight = $state(600);
   const first = $derived(Math.max(0, Math.floor(scrollTop / PITCH) - 4));
@@ -118,7 +118,9 @@
             <span class="box" class:on>{#if on}<Icon name="check" />{/if}</span>
             <span class="mid">
               <b>{prop.id}</b>
-              <span class="sub" class:red={status === 'failed' && !!prop.error}>{status === 'failed' && prop.error ? prop.error : origin(prop.added, prop.sizeKb)}</span>
+              <span class="under">
+                <span class="sub" class:red={status === 'failed' && !!prop.error}>{status === 'failed' && prop.error ? prop.error : origin(prop.added, prop.sizeKb)}</span>
+              </span>
             </span>
             <span class="tag {status}">{LABEL[status]}</span>
           </button>
