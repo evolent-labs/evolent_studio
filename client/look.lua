@@ -54,13 +54,8 @@ local RIG_LIGHTS = {
     rim = { toCamera = -0.8, right = 0.5, up = 0.7, share = 0.7 },
     top = { toCamera = 0.15, right = 0.0, up = 1.0, share = 0.6 },
 }
-local VEHICLE_RIG_LIGHTS = {
-    key = { toCamera = 0.75, right = -0.65, up = 0.55, share = 1.0 },
-    fill = { toCamera = 0.6, right = 0.8, up = 0.1, share = 0.5 },
-    rim = { toCamera = -0.8, right = 0.5, up = 0.7, share = 0.7 },
-    top = { toCamera = 0.15, right = 0.0, up = 1.0, share = 0.6 },
-    sheen = { toCamera = -1.1, right = -0.25, up = 0.3, share = 0.8 },
-}
+local VEHICLE_RIG_PANEL = { -0.4, 0.0, 0.4 }
+local SINGLE_LIGHT = { 0.0 }
 local GLOW_SIDES = {
     around = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } },
     left = { { -1, 0 } },
@@ -324,7 +319,7 @@ function look.rigStrength(session)
 end
 
 ---Draws the white studio lights around the subject: a key and a fill beside the camera, a rim behind and one above.
----A vehicle gets them stronger by its size and one more low behind it, for the sheen on the paint.
+---A vehicle gets them stronger by its size, each spread into a row of weaker lights so the paint shows no hard glint.
 ---@param session StudioSession
 function look.drawRig(session)
     local strength = look.rigStrength(session)
@@ -336,17 +331,19 @@ function look.drawRig(session)
     local middle, size, toCamera, right = lightFrame(session)
     local reach = size * RIG_REACH
     local range = reach * RIG_RANGE
-    local lights, power = RIG_LIGHTS, RIG_POWER
+    local isVehicle = session.car.kind == 'vehicle'
+    local power = isVehicle and VEHICLE_RIG_POWER * reach * reach or RIG_POWER
+    local panel = isVehicle and VEHICLE_RIG_PANEL or SINGLE_LIGHT
 
-    if session.car.kind == 'vehicle' then
-        lights, power = VEHICLE_RIG_LIGHTS, VEHICLE_RIG_POWER * reach * reach
-    end
-
-    for _, light in pairs(lights) do
+    for _, light in pairs(RIG_LIGHTS) do
         local at = middle + toCamera * (reach * light.toCamera) + right * (reach * light.right)
-        local intensity = power * light.share * strength / 100
+        local intensity = power * light.share * strength / 100 / #panel
 
-        DrawLightWithRange(at.x, at.y, at.z + reach * light.up, 255, 255, 255, range, intensity)
+        for _, offset in ipairs(panel) do
+            local spot = at + right * (reach * offset)
+
+            DrawLightWithRange(spot.x, spot.y, spot.z + reach * light.up, 255, 255, 255, range, intensity)
+        end
     end
 end
 
