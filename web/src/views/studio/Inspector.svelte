@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/studio.css';
-  import { shot, studio } from '../../stores';
+  import { session, shot, studio } from '../../stores';
   import Icon from '../components/Icon.svelte';
   import Actions from './Actions.svelte';
   import History from './History.svelte';
@@ -16,15 +16,12 @@
   });
 </script>
 
-<aside class="inspector glass">
-  <header class="head">
-    <div>
-      <p class="eyebrow">Evolent Studio</p>
-      <h1>Studio</h1>
-    </div>
+<aside class="inspector">
+  <header class="head small">
+    <h1>Studio</h1>
     <div class="tools">
       <History />
-      <button type="button" class="x" aria-label="Close" title="Close the menu (Esc)" onclick={() => studio.exit()}><Icon name="close" /></button>
+      <button type="button" class="x" aria-label="Hide the panel" title="Hide the panel" onclick={() => session.setClosed(true)}><Icon name="close" /></button>
     </div>
   </header>
   <StylePicker />

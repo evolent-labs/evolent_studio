@@ -14,5 +14,6 @@ export { uploads } from './uploads.svelte';
 export { shot } from './shot.svelte';
 export { studio } from './studio.svelte';
 export { library } from './library.svelte';
-export { go } from './navigate';
+export { go, TABS } from './navigate';
+export { stage } from './stage.svelte';
 export { isNuiMessage, receive } from './messages';

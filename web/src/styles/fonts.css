@@ -205,6 +205,9 @@ body {
   --radius: 8px;
   --radius-sm: 6px;
   --radius-card: 12px;
+  --radius-window: 16px;
+  --head-h: 80px;
+  --page-x: 28px;
   --sans: 'Poppins', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   position: fixed;
@@ -300,9 +303,9 @@ body {
 
 .vp input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
   border: 3px solid var(--ac);
   border-radius: 50%;
   background: var(--text);
@@ -313,7 +316,8 @@ body {
 }
 
 .vp input[type='range']:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--acx);
+  outline: 2px solid var(--acx);
+  outline-offset: 1px;
 }
 
 .vp svg.s {
@@ -327,14 +331,6 @@ body {
 .num {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--ac);
-  font: 600 10.5px/1.4 var(--mono);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
 }
 
 @keyframes vpspin {

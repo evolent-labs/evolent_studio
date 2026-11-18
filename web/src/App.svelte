@@ -1,14 +1,12 @@
 <script lang="ts">
-  import { session, queue, shot, studio, go, layerName, nameOf, LAYERS, type Layer, type Tab } from './stores';
+  import { session, shot, studio, stage, type Layer } from './stores';
   import { nui } from './lib/nui';
   import Icon from './views/components/Icon.svelte';
-  import QueueStrip from './views/components/QueueStrip.svelte';
-  import Vehicles from './views/pages/Vehicles.svelte';
-  import Props from './views/pages/Props.svelte';
-  import Clothes from './views/pages/Clothes.svelte';
-  import Settings from './views/pages/Settings.svelte';
-  import Gallery from './views/pages/Gallery.svelte';
-  import QueuePage from './views/pages/QueuePage.svelte';
+  import Hints from './views/components/Hints.svelte';
+  import ShootCard from './views/components/ShootCard.svelte';
+  import Sidebar from './views/components/Sidebar.svelte';
+  import Page from './views/pages/Page.svelte';
+  import Angles from './views/studio/Angles.svelte';
   import Backdrop from './views/studio/Backdrop.svelte';
   import Inspector from './views/studio/Inspector.svelte';
   import Stage from './views/studio/Stage.svelte';
@@ -16,12 +14,7 @@
   import { hugs, onScreen, preview } from './lib/look';
 
   const inGame = typeof GetParentResourceName === 'function';
-
-  let height = $state(innerHeight);
-  let width = $state(innerWidth);
-  const zoom = $derived(Math.max(0.85, height / 1080));
-  const menuWidth = $derived(width / zoom);
-  const menuHeight = $derived(height / zoom);
+  const zoom = $derived(stage.zoom);
 
   function hexRgb(hex: string) {
     let digits = (hex || '#C3FF00').replace('#', '');
@@ -38,49 +31,19 @@
     return `--ac:${session.accent};--acfg:${fg};--acs:rgba(${r},${g},${b},.08);--acb:rgba(${r},${g},${b},.25);--acx:rgba(${r},${g},${b},.35)`;
   });
 
-  const TABS: [Tab, string, string][] = [
-    ['vehicles', 'Vehicles', 'car'],
-    ['props', 'Props', 'box'],
-    ['clothes', 'Clothes', 'shirt'],
-    ['studio', 'Studio', 'camera'],
-    ['gallery', 'Gallery', 'grid'],
-    ['queue', 'Queue', 'list'],
-    ['settings', 'Settings', 'gear'],
-  ];
-  const TITLES: Record<Tab, string> = {
-    vehicles: 'Vehicles',
-    props: 'Props',
-    clothes: 'Clothes',
-    studio: 'Studio',
-    gallery: 'Gallery',
-    queue: 'Queue',
-    settings: 'Settings',
-  };
-
   const inStudio = $derived(session.tab === 'studio');
-  const free = $derived.by(() => {
-    if (session.closed) return { left: 92, right: menuWidth };
-    return inStudio ? { left: 92, right: menuWidth - 24 - 320 } : { left: 738, right: menuWidth };
-  });
-  const centre = $derived((free.left + free.right) / 2);
+  const paged = $derived(!session.closed && !inStudio);
   const backdrop = $derived(inGame && inStudio && studio.settings.place === 'green');
 
   const MIN_VIEW_ZOOM = 0.5;
   const MAX_VIEW_ZOOM = 2.5;
   let viewZoom = $state(1);
 
-  const area = $derived({
-    x: (free.left + 16) * zoom,
-    y: 56 * zoom,
-    w: (free.right - free.left - 32) * zoom,
-    h: height - (56 + 84) * zoom,
-  });
-
   $effect(() => {
     if (!session.open) return;
 
-    const x = session.closed || backdrop ? 0 : (centre - menuWidth / 2) / menuWidth;
-    const fit = session.closed || backdrop ? 1 : Math.max(1, (0.72 * menuWidth) / (free.right - free.left));
+    const x = backdrop ? 0 : (stage.centre - stage.width / 2) / stage.width;
+    const fit = backdrop ? 1 : Math.max(1, (0.72 * stage.width) / Math.max(1, stage.right - stage.left));
     const scale = backdrop || inScene ? fit : fit * viewZoom;
     nui('panel', { x, y: 0, scale, keyed: backdrop });
   });
@@ -353,11 +316,11 @@
   }
 </script>
 
-<svelte:window bind:innerHeight={height} bind:innerWidth={width} onkeydown={key} />
+<svelte:window bind:innerHeight={stage.screenHeight} bind:innerWidth={stage.screenWidth} onkeydown={key} />
 
 {#if session.open}
-  {#if backdrop}<Backdrop {area} />{/if}
-  <div class="vp" style="zoom:{zoom};width:{menuWidth}px;height:{menuHeight}px;{accentVars}">
+  {#if backdrop}<Backdrop area={stage.area} />{/if}
+  <div class="vp" style="zoom:{zoom};width:{stage.width}px;height:{stage.height}px;{accentVars};{stage.vars}">
     {#if session.block === 'noaccess'}
       <div class="dim deep"></div>
       <div class="dialog glass">
@@ -371,91 +334,21 @@
       <div class="drag" class:dragging={dragMode === 'orbit'} class:oncar={overCar || overText || dragMode === 'move' || dragMode === 'text'}
         ondblclick={double} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onlostpointercapture={up} onwheel={wheel}
         oncontextmenu={(e) => e.preventDefault()}></div>
-      {#if !session.closed && !inStudio}<div class="dim"></div>{/if}
-      {#if inStudio}<Stage {zoom} left={free.left} right={free.right} />{/if}
-      {#if shot.shooting}
-        {@const taking = shot.shooting}
-        {@const step = layerName(taking.model, taking.layer, taking.steps) || LAYERS[taking.layer - 1]}
-        <div class="shoot" class:below={inStudio && !session.closed} style="left:{free.left}px;width:{free.right - free.left}px">
-          {#key taking.layer}{#if taking.layer <= taking.steps}<i class="flash"></i>{/if}{/key}
-          <div class="shootcard glass">
-            <span class="lens"><Icon name="camera" /></span>
-            <span class="shoottxt">
-              <b>{taking.layer > taking.steps ? 'Putting the photo together' : 'Taking the photo'}</b>
-              <span>{nameOf(taking.model) || taking.model}</span>
-            </span>
-            <span class="steps">
-              {#each Array.from({ length: taking.steps }, (_, n) => n + 1) as n (n)}<i class:done={n < taking.layer} class:now={n === taking.layer}></i>{/each}
-            </span>
-            <span class="what">{taking.layer > taking.steps ? 'Almost done' : `${taking.layer} of ${taking.steps}, ${step}`}</span>
-          </div>
-        </div>
+      {#if paged}<div class="dim"></div>{/if}
+      {#if inStudio}
+        <Stage />
+        <Angles />
       {/if}
-      <div class="hints" class:left={inStudio && !session.closed}>
-        <span class="mouse chipglass"><Icon name="mouse" /></span>
-        {#if studio.locked}
-          <span class="hint chipglass">Photos are being taken, the studio stays as it is. Pause the queue to change it.</span>
-        {:else if inScene}
-          <span class="hint chipglass">Drag the {studio.word} to move it</span>
-          <span class="hint chipglass">Right drag to turn it</span>
-        {:else}
-          <span class="hint chipglass">Drag to turn</span>
-          <span class="hint chipglass">{backdrop ? `Scroll to size the ${studio.word}` : 'Scroll to zoom'}</span>
-          {#if backdrop && !hugs(studio.settings.frame)}<span class="hint chipglass">Right drag to move the {studio.word}</span>{/if}
-        {/if}
-        {#if inStudio && !studio.locked}<span class="hint chipglass">Click a part to change it</span>{/if}
-      </div>
+      <Hints {backdrop} {inScene} />
+      <ShootCard />
       {#if inStudio && shot.test}
-        <div class="testfloat glass" style="left:{(free.left + free.right) / 2 - 240}px"><TestCard /></div>
+        <div class="testfloat glass"><TestCard /></div>
       {/if}
-
-      {#if !session.closed}
-        {#if inStudio}
-          <Inspector />
-        {:else}
-          <main class="panel glass">
-            <header class="head">
-              <div>
-                <p class="eyebrow">Evolent Studio</p>
-                <h1>{TITLES[session.tab]}</h1>
-              </div>
-              <button type="button" class="x" aria-label="Close" onclick={() => session.setClosed(true)}><Icon name="close" /></button>
-            </header>
-            {#if session.block === 'noresource'}
-              <div class="banner">
-                <Icon name="warn" />
-                <div>
-                  <b>Screenshot resource not running</b>
-                  <span>Start screencapture or screenshot-basic on the server, then open /evstudio again.</span>
-                </div>
-              </div>
-            {/if}
-            {#if queue.state && session.tab !== 'queue'}<QueueStrip />{/if}
-            {#if session.tab === 'vehicles'}<Vehicles />
-            {:else if session.tab === 'props'}<Props />
-            {:else if session.tab === 'clothes'}<Clothes />
-            {:else if session.tab === 'gallery'}<Gallery />
-            {:else if session.tab === 'settings'}<Settings />
-            {:else}<QueuePage />{/if}
-          </main>
-        {/if}
-      {/if}
-
-      <nav class="nav glass">
-        {#each TABS as [tab, label, icon] (tab)}
-          <button type="button" class="tab" class:on={session.tab === tab && !session.closed} onclick={() => go(tab)}>
-            <span class="ic">
-              <Icon name={icon} />
-              {#if tab === 'queue' && queue.state?.status === 'running'}<span class="pulse"></span>{/if}
-            </span>
-            <span class="lbl"><span>{label}</span></span>
-          </button>
-        {/each}
-        <button type="button" class="tab exit" title="Close the menu (Esc)" onclick={() => studio.exit()}>
-          <span class="ic"><Icon name="close" /></span>
-          <span class="lbl"><span>Exit</span></span>
-        </button>
-      </nav>
+      <div class="window" class:open={paged}>
+        <Sidebar />
+        {#if paged}<Page />{/if}
+      </div>
+      {#if inStudio && !session.closed}<Inspector />{/if}
     {/if}
   </div>
 {/if}

@@ -1,9 +1,9 @@
 <script lang="ts">
   import '../../styles/studio.css';
-  import { studio, ANGLES } from '../../stores';
+  import { studio, stage } from '../../stores';
   import { onScreen, preview, type Rect, shapeName, sizeText } from '../../lib/look';
 
-  let { zoom, left, right }: { zoom: number; left: number; right: number } = $props();
+  const zoom = $derived(stage.zoom);
   const settings = $derived(studio.settings);
   const kind = $derived(studio.layer.startsWith('text') ? 'text' : studio.layer.startsWith('img') ? 'img' : '');
   const index = $derived(kind ? +studio.layer.slice(kind === 'text' ? 4 : 3) : -1);
@@ -107,11 +107,3 @@
       onblur={() => (studio.typing = false)} />
   {/if}
 {/if}
-
-<div class="stagerow bottom" style="left:{left}px;width:{right - left}px">
-  <div class="stagebar glass">
-    {#each ANGLES as [key, label, rot, height] (key)}
-      <button type="button" class="angle" class:on={studio.angle === key} onclick={() => studio.pickAngle(key, rot, height)}>{label}</button>
-    {/each}
-  </div>
-</div>
