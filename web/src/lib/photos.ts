@@ -238,6 +238,7 @@ function buildMatte(
 const BARE_SAME = 7;
 const BARE_CHANGED = 19;
 const BARE_BACKDROP = 6;
+const BARE_ISLAND_SHARE = 0.03;
 const SHADE_DARKEST = 30;
 const SHADE_RATIO = [0.5, 1.35];
 const SHADE_HUE = 0.02;
@@ -320,6 +321,42 @@ function isShadeOnly(worn: Uint8ClampedArray, bare: Uint8ClampedArray, at: numbe
   return true;
 }
 
+function dropSmallIslands(cells: Uint8Array, width: number) {
+  const island = new Int32Array(cells.length);
+  const sizes = [0];
+  const stack: number[] = [];
+
+  for (let start = 0; start < cells.length; start++) {
+    if (!cells[start] || island[start]) continue;
+
+    const id = sizes.length;
+    let size = 0;
+    island[start] = id;
+    stack.push(start);
+
+    while (stack.length) {
+      const at = stack.pop()!;
+      const x = at % width;
+      size++;
+
+      for (const next of [x > 0 ? at - 1 : -1, x < width - 1 ? at + 1 : -1, at - width, at + width]) {
+        if (next >= 0 && next < cells.length && cells[next] && !island[next]) {
+          island[next] = id;
+          stack.push(next);
+        }
+      }
+    }
+
+    sizes.push(size);
+  }
+
+  const smallest = Math.max(...sizes) * BARE_ISLAND_SHARE;
+
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i] && sizes[island[i]] < smallest) cells[i] = 0;
+  }
+}
+
 function dropUnchanged(mask: Mask, worn: Uint8ClampedArray, bare: Uint8ClampedArray) {
   const { alpha, width, height } = mask;
   const share = new Float32Array(alpha.length);
@@ -341,6 +378,7 @@ function dropUnchanged(mask: Mask, worn: Uint8ClampedArray, bare: Uint8ClampedAr
   spread(changed, width, height, BARE_SPECK + BARE_HOLE, true);
   spread(changed, width, height, BARE_HOLE, false);
   fillHoles(changed, width, height);
+  dropSmallIslands(changed, width);
 
   const edge = new Uint8Array(changed);
   spread(edge, width, height, 1, false);
