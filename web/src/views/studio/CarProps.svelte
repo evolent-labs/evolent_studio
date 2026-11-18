@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/studio.css';
-  import { fleet, studio } from '../../stores';
+  import { fleet, studio, DEFAULTS } from '../../stores';
   import { nui } from '../../lib/nui';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
@@ -159,10 +159,10 @@
   {/each}
 </div>
 <div class="sliders">
-  <Range label="Steering" value={settings.steer} min={-40} max={40} text={signed(settings.steer, '°')} onchange={(steer) => studio.change({ steer }, true)} />
-  <Range label="Nose up or down" value={settings.pitch} min={-15} max={15} text={signed(settings.pitch, '°')} onchange={(pitch) => studio.change({ pitch }, true)} />
-  <Range label="Lean to the side" value={settings.roll} min={-15} max={15} text={signed(settings.roll, '°')} onchange={(roll) => studio.change({ roll }, true)} />
-  <Range label="Ride height" value={settings.ride} min={-10} max={10} text={signed(settings.ride, ' cm')} onchange={(ride) => studio.change({ ride }, true)} />
+  <Range label="Steering" value={settings.steer} base={DEFAULTS.steer} min={-40} max={40} text={signed(settings.steer, '°')} onchange={(steer) => studio.change({ steer }, true)} />
+  <Range label="Nose up or down" value={settings.pitch} base={DEFAULTS.pitch} min={-15} max={15} text={signed(settings.pitch, '°')} onchange={(pitch) => studio.change({ pitch }, true)} />
+  <Range label="Lean to the side" value={settings.roll} base={DEFAULTS.roll} min={-15} max={15} text={signed(settings.roll, '°')} onchange={(roll) => studio.change({ roll }, true)} />
+  <Range label="Ride height" value={settings.ride} base={DEFAULTS.ride} min={-10} max={10} text={signed(settings.ride, ' cm')} onchange={(ride) => studio.change({ ride }, true)} />
 </div>
 <div class="platerow">
   <span>Plate</span>

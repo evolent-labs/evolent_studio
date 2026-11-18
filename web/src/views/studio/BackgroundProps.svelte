@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../styles/studio.css';
-  import { library, studio, type Settings } from '../../stores';
+  import { library, studio, type Settings, DEFAULTS } from '../../stores';
   import { PRESETS, type Look } from '../../lib/look';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
@@ -84,12 +84,12 @@
     {/if}
     <div class="sliders">
       {#if settings.bg === 'linear'}
-        <Range label="Direction" value={settings.bgAngle} min={0} max={360} text="{settings.bgAngle}°" onchange={(bgAngle) => studio.change({ bgAngle }, true)} />
+        <Range label="Direction" value={settings.bgAngle} base={DEFAULTS.bgAngle} min={0} max={360} text="{settings.bgAngle}°" onchange={(bgAngle) => studio.change({ bgAngle }, true)} />
       {/if}
       {#if settings.bg === 'studio'}
-        <Range label="Where the floor starts" value={settings.horizon} min={30} max={90} text="{settings.horizon}%" onchange={(horizon) => studio.change({ horizon }, true)} />
+        <Range label="Where the floor starts" value={settings.horizon} base={DEFAULTS.horizon} min={30} max={90} text="{settings.horizon}%" onchange={(horizon) => studio.change({ horizon }, true)} />
       {/if}
-      <Range label="Dark corners" value={settings.vignette} min={0} max={100} text="{settings.vignette}%" onchange={(vignette) => studio.change({ vignette }, true)} />
+      <Range label="Dark corners" value={settings.vignette} base={DEFAULTS.vignette} min={0} max={100} text="{settings.vignette}%" onchange={(vignette) => studio.change({ vignette }, true)} />
     </div>
   {/if}
 {:else}
@@ -112,7 +112,7 @@
     <button type="button" class="second" disabled={!placeName.trim()} onclick={keepPlace}>Keep</button>
   </div>
   <div class="sliders">
-    <Range label="Time of day" value={settings.hour} min={0} max={23} text="{String(settings.hour).padStart(2, '0')}:00" onchange={(hour) => studio.change({ hour }, true)} />
+    <Range label="Time of day" value={settings.hour} base={DEFAULTS.hour} min={0} max={23} text="{String(settings.hour).padStart(2, '0')}:00" onchange={(hour) => studio.change({ hour }, true)} />
   </div>
   <span class="plab">Weather</span>
   <div class="opts three">
@@ -121,7 +121,7 @@
     {/each}
   </div>
   <div class="sliders">
-    <Range label="Blur behind the {studio.word}" value={settings.blur} min={0} max={100} text={settings.blur ? `${settings.blur}%` : 'Off'} onchange={(blur) => studio.change({ blur }, true)} />
+    <Range label="Blur behind the {studio.word}" value={settings.blur} base={DEFAULTS.blur} min={0} max={100} text={settings.blur ? `${settings.blur}%` : 'Off'} onchange={(blur) => studio.change({ blur }, true)} />
   </div>
   <span class="plab">Colour filter</span>
   <div class="opts three">
@@ -131,7 +131,7 @@
   </div>
   {#if settings.filter !== 'none'}
     <div class="sliders">
-      <Range label="Filter strength" value={settings.filterPower} min={0} max={100} text="{settings.filterPower}%" onchange={(filterPower) => studio.change({ filterPower }, true)} />
+      <Range label="Filter strength" value={settings.filterPower} base={DEFAULTS.filterPower} min={0} max={100} text="{settings.filterPower}%" onchange={(filterPower) => studio.change({ filterPower }, true)} />
     </div>
   {/if}
 {/if}

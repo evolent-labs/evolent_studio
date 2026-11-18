@@ -72,6 +72,12 @@
   <svg class="s" viewBox="0 0 16 16"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9"></path><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9"></path></svg>
 {:else if name === 'upload'}
   <svg class="s" viewBox="0 0 16 16"><path d="M8 10.5V3M5 5.8 8 2.8l3 3M3 10.5v2.5h10v-2.5"></path></svg>
+{:else if name === 'sun'}
+  <svg class="s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"></circle><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"></path></svg>
+{:else if name === 'soft'}
+  <svg class="s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"></circle><circle cx="8" cy="8" r="5.6" stroke-dasharray="1.2 2.2"></circle></svg>
+{:else if name === 'cloudy'}
+  <svg class="s" viewBox="0 0 16 16"><path d="M4.6 12.5h6.6a2.6 2.6 0 0 0 .3-5.2 3.6 3.6 0 0 0-6.9-.6 2.9 2.9 0 0 0 0 5.8z"></path></svg>
 {:else if name === 'trash'}
   <svg class="s" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"></path></svg>
 {/if}

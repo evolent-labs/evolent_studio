@@ -9,7 +9,7 @@
   <div class="brand"><span class="wordmark">evolent<span>.studio</span></span></div>
   <nav class="menu">
     {#each TABS as tab (tab.id)}
-      <button type="button" aria-current={session.tab === tab.id && !session.closed} onclick={() => go(tab.id)}>
+      <button type="button" class:first={tab.first} aria-current={session.tab === tab.id && !session.closed} onclick={() => go(tab.id)}>
         <Icon name={tab.icon} />
         <span>{tab.label}</span>
         {#if tab.id === 'queue' && left > 0}<em class="live">{left}</em>{/if}

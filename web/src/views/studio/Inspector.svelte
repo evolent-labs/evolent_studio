@@ -32,5 +32,6 @@
     {/key}
   </div>
   {#if shot.testError}<p class="testerr">{shot.testError}</p>{/if}
+  <p class="savenote">Save keeps this look for every next photo.</p>
   <footer class="foot studio"><Actions /></footer>
 </aside>

@@ -2,7 +2,7 @@ import './look.svelte';
 
 export * from './types';
 export type { NuiMessage } from './protocol';
-export { ANGLES, LAYERS, SWATCHES } from './defaults';
+export { ANGLES, DEFAULTS, LAYERS, SWATCHES } from './defaults';
 export { session } from './session.svelte';
 export { queue } from './queue.svelte';
 export { fleet } from './fleet.svelte';
