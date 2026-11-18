@@ -324,7 +324,7 @@
 }
 
 .stylepick:hover,
-.stylepick.open {
+.stylebar.open .stylepick {
   border-color: var(--border-hover);
 }
 
@@ -360,7 +360,7 @@
   stroke-width: 1.8;
 }
 
-.stylepick.open .chev {
+.stylebar.open .chev {
   transform: rotate(90deg);
 }
 
