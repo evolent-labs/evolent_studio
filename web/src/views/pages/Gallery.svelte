@@ -228,7 +228,7 @@
             <p>Owners see the default image until you photograph this model again.</p>
             <div class="acts">
               <button type="button" class="cancel" onclick={() => (gallery.confirm = false)}>Cancel</button>
-              <button type="button" class="kill" onclick={() => gallery.remove(photo.id)}>Delete photo</button>
+              <button type="button" class="kill" onclick={() => gallery.remove(photo.id)}><Icon name="trash" /><span>Delete photo</span></button>
             </div>
           </div>
         {/if}
@@ -273,7 +273,7 @@
             <p>Other scripts get no picture of it until you photograph it again.</p>
             <div class="acts">
               <button type="button" class="cancel" onclick={() => (gallery.confirm = false)}>Cancel</button>
-              <button type="button" class="kill" onclick={() => gallery.remove(keyOf(kind, row.id))}>Delete photo</button>
+              <button type="button" class="kill" onclick={() => gallery.remove(keyOf(kind, row.id))}><Icon name="trash" /><span>Delete photo</span></button>
             </div>
           </div>
         {/if}

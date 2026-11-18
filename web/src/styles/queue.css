@@ -1,5 +1,6 @@
 .strip {
-  margin: 14px 22px 0;
+  flex: 0 0 auto;
+  margin: 16px var(--page-x) 0;
   padding: 12px 14px;
   background: var(--base-200);
   border: 1px solid var(--border);
@@ -26,6 +27,7 @@
   display: block;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.35;
 }
 
 .strip .txt b {
@@ -33,8 +35,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .strip .prog {
@@ -117,14 +120,15 @@
   margin-top: 14px;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .empty p {
-  margin: 6px auto 0;
-  max-width: 300px;
+  margin: 4px auto 0;
+  max-width: 320px;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .empty button {
@@ -140,17 +144,18 @@
 
 .qcard>span {
   display: block;
-  color: var(--ac);
-  font: 600 10.5px/1.4 var(--mono);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .qcard>b {
   display: block;
-  margin-top: 4px;
-  font-size: 20px;
+  margin-top: 1px;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.02em;
 }
 
@@ -175,17 +180,20 @@
 
 .qbtn {
   flex: 1;
-  min-height: 36px;
-  background: var(--base-100);
+  min-height: 38px;
+  font-weight: 600;
 }
 
 .qbtn.stop {
-  border-color: var(--danger-line);
-  color: var(--error);
+  background: var(--error-bg);
+  border-color: var(--error-line);
+  color: var(--error-text);
 }
 
 .qbtn.stop:hover:not(:disabled) {
+  background: var(--error);
   border-color: var(--error);
+  color: #fff;
 }
 
 .qbtn.accent {
@@ -205,18 +213,18 @@
 .flabel {
   display: flex;
   justify-content: space-between;
-  margin: 22px 0 6px;
-  color: var(--dim);
-  font: 500 10.5px/1.4 var(--mono);
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  align-items: baseline;
+  margin: 24px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .next {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 46px;
+  min-height: 52px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -238,13 +246,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .next .t span {
+  display: block;
+  margin-top: 1px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.35;
 }
 
 .qcard.done>b {
@@ -297,6 +309,16 @@
 }
 
 .frow .t span {
+  display: block;
+  margin-top: 1px;
   color: var(--error-text);
   font-size: 12px;
+  line-height: 1.35;
+}
+
+.qhead b,
+.flabel b {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
 }

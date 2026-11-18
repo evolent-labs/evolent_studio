@@ -1,5 +1,6 @@
 .gtop {
-  padding: 16px 22px 0;
+  flex: 0 0 auto;
+  padding: 18px var(--page-x) 0;
 }
 
 .colours {
@@ -46,11 +47,10 @@
 .meta {
   display: flex;
   justify-content: space-between;
-  margin: 12px 0 10px;
+  margin: 14px 0 10px;
   color: var(--dim);
-  font: 500 10.5px/1.4 var(--mono);
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .gscroll {
@@ -58,17 +58,18 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 22px 20px;
+  padding: 0 var(--page-x) 24px;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 12px;
 }
 
 .photo {
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   background: var(--base-200);
   border: 1px solid var(--border);
@@ -86,7 +87,7 @@
 .photo .well {
   position: relative;
   display: block;
-  height: 96px;
+  flex: 0 0 104px;
   margin: 6px 6px 0;
   border-radius: var(--radius);
   background: var(--base-100);
@@ -96,8 +97,8 @@
   position: absolute;
   left: 8%;
   width: 84%;
-  top: 10px;
-  height: 76px;
+  top: 12px;
+  height: 80px;
   object-fit: contain;
 }
 
@@ -113,26 +114,35 @@
   white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .photo .mini {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .photo .mini span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photo .mini span:first-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
   padding: 1px 6px;
   background: var(--base-300);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  color: var(--muted);
-  font: 500 10px/1.5 var(--mono);
-}
-
-.photo .mini span:first-child {
   color: var(--text);
+  font: 500 10.5px/1.5 var(--mono);
 }
 
 .back {
@@ -170,7 +180,7 @@
 
 .dinfo h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -196,12 +206,15 @@
 }
 
 .act.del {
-  border-color: var(--danger-line);
-  color: var(--error);
+  background: var(--error-bg);
+  border-color: var(--error-line);
+  color: var(--error-text);
 }
 
 .act.del:hover:not(:disabled) {
+  background: var(--error);
   border-color: var(--error);
+  color: #fff;
 }
 
 .sure {
@@ -216,13 +229,14 @@
   display: block;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .sure p {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.45;
 }
 
 .sure .acts {
@@ -232,24 +246,89 @@
 .sure .cancel {
   flex: 1;
   min-height: 36px;
+  padding: 0 10px;
   background: var(--base-100);
 }
 
 .sure .kill {
-  flex: 1;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 36px;
-  background: var(--error);
-  border: 1px solid var(--error);
+  padding: 0 12px;
+  background: var(--error-bg);
+  border: 1px solid var(--error-line);
   border-radius: var(--radius);
-  color: #fff;
-  font-size: 12px;
+  color: var(--error-text);
+  font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .sure .kill:hover {
-  filter: brightness(1.08);
+  background: var(--error);
+  border-color: var(--error);
+  color: #fff;
 }
 
-.kinds {
-  margin-bottom: 12px;
+.opts.kinds {
+  display: flex;
+  gap: 26px;
+  height: 44px;
+  margin: -18px calc(var(--page-x) * -1) 16px;
+  padding: 0 var(--page-x);
+  border-bottom: 1px solid var(--border);
+}
+
+.sure .kill svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+}
+
+.act {
+  font-weight: 600;
+}
+
+.photo .mini span:last-child {
+  font: 500 11px/1.5 var(--mono);
+}
+
+.opts.kinds .opt {
+  min-height: 0;
+  margin-bottom: -1px;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.opts.kinds .opt:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.opts.kinds .opt.on {
+  background: transparent;
+  border-bottom-color: var(--ac);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.dinfo .linkrow {
+  flex-wrap: wrap;
+}
+
+.dinfo .linkrow input {
+  flex: 1 0 100%;
+}
+
+.dinfo .linkrow .second {
+  flex: 1;
 }
