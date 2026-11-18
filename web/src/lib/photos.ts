@@ -402,6 +402,19 @@ function clearRim(mask: Mask) {
   }
 }
 
+function dropStrays(mask: Mask) {
+  const { alpha, width } = mask;
+  const solid = new Uint8Array(alpha.length);
+
+  for (let i = 0; i < alpha.length; i++) solid[i] = alpha[i] > 0 ? 1 : 0;
+
+  dropSmallIslands(solid, width);
+
+  for (let i = 0; i < alpha.length; i++) {
+    if (!solid[i]) alpha[i] = 0;
+  }
+}
+
 function keepCarOnly(mask: Mask, box?: number[]) {
   const area = Array.isArray(box) && box.length === 4 ? box.map(Number) : [0, 0, 1, 1];
   const keep = keepCar(mask.grid, mask.gridW, mask.gridH, area);
@@ -854,6 +867,7 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
 
   const mask = buildMatte(pixels(images[0]).data.data, pixels(white).data.data, width, height, box);
   keepCarOnly(mask, box);
+  dropStrays(mask);
 
   const seen = findCarBounds(mask);
   const car = look?.frame === 'icon' ? seen : (boxRect(box, width, height) ?? seen);
@@ -943,6 +957,7 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   clearRim(mask);
   if (shots.bare) dropUnchanged(mask, blackData, pixels(await load(shots.bare)).data.data);
   keepCarOnly(mask, box);
+  dropStrays(mask);
 
   const seen = findCarBounds(mask, 'subject');
   const subject = look?.frame === 'icon' && !crop ? seen : (boxRect(box, width, height) ?? seen);
