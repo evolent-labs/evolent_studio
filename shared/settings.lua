@@ -181,7 +181,7 @@ function studioSettings.sanitize(input, fallback)
         glow = clamp(input.glow, 0, 100, 0),
         glowColour = util.hexColour(input.glowColour, '#ff2d55'),
         glowFrom = oneOf(input.glowFrom, studioSettings.GLOW_FROM, 'around'),
-        rig = clamp(input.rig, 0, 100, 0),
+        rig = clamp(input.rig, 0, 100, 50),
         itemRig = clamp(input.itemRig, 0, 100, 60),
         wornBy = oneOf(input.wornBy, studioSettings.WORN_BY, 'person'),
         mannequinColour = util.hexColour(input.mannequinColour, '#e4e4e7'),
@@ -217,7 +217,7 @@ function studioSettings.sanitize(input, fallback)
         images = sanitizeImages(input.images),
 
         edge = clamp(input.edge, 0, 100, 0),
-        sharp = clamp(input.sharp, 0, 100, 0),
+        sharp = clamp(input.sharp, 0, 100, 30),
         itemSharp = clamp(input.itemSharp, 0, 100, 35),
         bright = clamp(input.bright, -50, 50, 0),
         contrast = clamp(input.contrast, -50, 50, 0),

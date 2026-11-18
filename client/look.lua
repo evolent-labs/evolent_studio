@@ -13,6 +13,7 @@ local GLOW_LIFT = 0.8
 local RIG_REACH = 0.9
 local RIG_RANGE = 2.6
 local RIG_POWER = 8.0
+local VEHICLE_RIG_POWER = 8.0
 local DOF_NEAR_MARGIN = 3.0
 local DOF_FAR_MARGIN = 2.0
 local DOF_FAR_RANGE = 25.0
@@ -52,6 +53,13 @@ local RIG_LIGHTS = {
     fill = { toCamera = 0.6, right = 0.8, up = 0.1, share = 0.5 },
     rim = { toCamera = -0.8, right = 0.5, up = 0.7, share = 0.7 },
     top = { toCamera = 0.15, right = 0.0, up = 1.0, share = 0.6 },
+}
+local VEHICLE_RIG_LIGHTS = {
+    key = { toCamera = 0.75, right = -0.65, up = 0.55, share = 1.0 },
+    fill = { toCamera = 0.6, right = 0.8, up = 0.1, share = 0.5 },
+    rim = { toCamera = -0.8, right = 0.5, up = 0.7, share = 0.7 },
+    top = { toCamera = 0.15, right = 0.0, up = 1.0, share = 0.6 },
+    sheen = { toCamera = -1.1, right = -0.25, up = 0.3, share = 0.8 },
 }
 local GLOW_SIDES = {
     around = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } },
@@ -316,6 +324,7 @@ function look.rigStrength(session)
 end
 
 ---Draws the white studio lights around the subject: a key and a fill beside the camera, a rim behind and one above.
+---A vehicle gets them stronger by its size and one more low behind it, for the sheen on the paint.
 ---@param session StudioSession
 function look.drawRig(session)
     local strength = look.rigStrength(session)
@@ -327,10 +336,15 @@ function look.drawRig(session)
     local middle, size, toCamera, right = lightFrame(session)
     local reach = size * RIG_REACH
     local range = reach * RIG_RANGE
+    local lights, power = RIG_LIGHTS, RIG_POWER
 
-    for _, light in pairs(RIG_LIGHTS) do
+    if session.car.kind == 'vehicle' then
+        lights, power = VEHICLE_RIG_LIGHTS, VEHICLE_RIG_POWER * reach * reach
+    end
+
+    for _, light in pairs(lights) do
         local at = middle + toCamera * (reach * light.toCamera) + right * (reach * light.right)
-        local intensity = RIG_POWER * light.share * strength / 100
+        local intensity = power * light.share * strength / 100
 
         DrawLightWithRange(at.x, at.y, at.z + reach * light.up, 255, 255, 255, range, intensity)
     end

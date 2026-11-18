@@ -49,8 +49,8 @@ The studio also photographs props and clothes. Each one gets a single cut out pi
 ### Icons and light
 
 - **Icon** in the Photo layer makes the square picture that inventories and clothing menus use. The prop or the piece sits in the middle with the same room on every side, the background is see-through and the picture is saved without loss, 512 or 1024 pixels wide.
-- **Studio lights** in the Light layer put soft white lights around the subject, sized to it. They are on for props and clothes and off for vehicles until you turn them up.
-- **Sharpness** and **Smooth edges** in the Photo layer keep small pictures crisp and their outline clean. Props and clothes start with some sharpness, vehicles with none.
+- **Studio lights** in the Light layer put soft white lights around the subject, sized to it. Vehicles have their own strength, apart from props and clothes: their lights grow with the size of the car, fill the grille, the cabin and the wheel arches and put a small sheen on the paint. Strength 0 turns them off.
+- **Sharpness** and **Smooth edges** in the Photo layer keep small pictures crisp and their outline clean. Every kind starts with some sharpness, vehicles with a little less.
 
 Glass stays see-through and no colour of a prop or a piece is lost, because the picture is cut out from two backdrops and not from one key colour.
 
