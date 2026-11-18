@@ -17,6 +17,7 @@ return {
     },
 
     MaxLayerKB = 800,
+    OwnWorld = true,
 
     Garages = {
         { id = 'garage2', name = '2 car garage', x = 173.2, y = -1004.9, z = -99.0, h = 0.0 },
@@ -33,7 +34,14 @@ return {
             Model = 'mp_m_freemode_01',
             Face = 0,
             Pose = { dict = 'move_m@generic', clip = 'idle' },
-            Mannequin = { NeckCap = 0.562, HeadCut = 0.5541, HeadMiddle = { 0.0089, -0.0191 } },
+            Mannequin = {
+                NeckCap = 0.562,
+                HeadCut = 0.5541,
+                HeadMiddle = { 0.0089, -0.0191 },
+                Pieces = {
+                    [6] = { [0] = 'boots', [4] = 'boots', [5] = 'none', [6] = 'boots', [7] = 'boots', [8] = 'boots', [9] = 'boots', [10] = 'boots', [12] = 'boots', [14] = 'boots', [15] = 'boots' },
+                },
+            },
             Fitted = {
                 [11] = { [0] = 0, [1] = 0, [2] = 2, [3] = 14, [4] = 14, [5] = 5, [6] = 14, [7] = 14, [8] = 8, [9] = 0, [10] = 14, [12] = 12, [13] = 11, [14] = 12 },
             },
@@ -55,7 +63,14 @@ return {
             Model = 'mp_f_freemode_01',
             Face = 21,
             Pose = { dict = 'move_f@generic', clip = 'idle' },
-            Mannequin = { NeckCap = 0.561, HeadCut = 0.553, HeadMiddle = { -0.0047, -0.0763 } },
+            Mannequin = {
+                NeckCap = 0.561,
+                HeadCut = 0.553,
+                HeadMiddle = { -0.0047, -0.0763 },
+                Pieces = {
+                    [6] = { [0] = 'none', [2] = 'boots', [5] = 'none', [6] = 'none', [7] = 'none', [9] = 'boots', [11] = 'boots', [13] = 'none', [14] = 'none', [15] = 'none' },
+                },
+            },
             Fitted = {
                 [11] = { [1] = 1, [3] = 3, [9] = 9, [100] = 15 },
             },
@@ -109,15 +124,15 @@ return {
         Components = {
             [1] = { region = 'head', keep = { 2 }, bare = true, on = 'head' },
             [2] = { region = 'head', keep = {}, bare = true, on = 'head' },
-            [3] = { region = 'chest', keep = {}, hideHead = true, on = 'torso' },
+            [3] = { region = 'chest', keep = {}, hideHead = true, bare = true, on = 'torso' },
             [4] = { region = 'legs', keep = { 6 }, hideHead = true, on = 'legs', fit = 'slim' },
-            [5] = { region = 'back', keep = { 3 }, hideHead = true, on = 'torso', fit = 'slim' },
+            [5] = { region = 'back', keep = { 3 }, hideHead = true, bare = true, on = 'torso', fit = 'slim' },
             [6] = { region = 'feet', keep = {}, hideHead = true, on = 'feet', fit = 'shoes' },
-            [7] = { region = 'chest', keep = { 3 }, hideHead = true, on = 'torso', fit = 'slim' },
-            [8] = { region = 'chest', keep = { 3 }, hideHead = true, on = 'torso', fit = 'slim' },
-            [9] = { region = 'chest', keep = { 3 }, hideHead = true, on = 'torso', fit = 'slim' },
-            [10] = { region = 'chest', keep = { 3, 11 }, hideHead = true, on = 'torso', fit = 'slim' },
-            [11] = { region = 'chest', keep = { 3 }, hideHead = true, on = 'torso', fit = 'slim' },
+            [7] = { region = 'chest', keep = { 3 }, hideHead = true, bare = true, on = 'torso', fit = 'slim' },
+            [8] = { region = 'chest', keep = { 3 }, hideHead = true, bare = true, on = 'torso', fit = 'slim' },
+            [9] = { region = 'chest', keep = { 3 }, hideHead = true, bare = true, on = 'torso', fit = 'slim' },
+            [10] = { region = 'chest', keep = { 3, 11 }, hideHead = true, bare = true, on = 'torso', fit = 'slim' },
+            [11] = { region = 'chest', keep = { 3 }, hideHead = true, bare = true, on = 'torso', fit = 'slim' },
         },
 
         PedProps = {
@@ -151,6 +166,8 @@ return {
                 hand_r = 43810,
                 shin_l = 63931,
                 shin_r = 36864,
+                shin_l_slim = 63931,
+                shin_r_slim = 36864,
             },
             Order = { 'full', 'torso', 'torsoHead', 'legs', 'head', 'wholeArm', 'arm', 'shins' },
             Forms = {
@@ -159,6 +176,7 @@ return {
                     parts = { 'body' },
                     slim = { 'body_slim' },
                     shoes = { 'body_shoes' },
+                    boots = { 'body_shoes' },
                 },
                 torso = { carries = { 'torso', 'wrist' }, parts = { 'torso' }, slim = { 'torso_slim' }, covers = { 'neck' } },
                 torsoHead = { carries = { 'head', 'torso', 'wrist' }, parts = { 'torso_head' }, slim = { 'torso_head_slim' } },
@@ -166,7 +184,7 @@ return {
                 head = { carries = { 'head' }, parts = { 'head' }, covers = { 'collar' } },
                 wholeArm = { carries = { 'wrist' }, parts = { 'arm_l', 'arm_r' }, left = { 'arm_l' }, right = { 'arm_r' } },
                 arm = { carries = { 'wrist' }, parts = { 'hand_l', 'hand_r' }, left = { 'hand_l' }, right = { 'hand_r' } },
-                shins = { carries = { 'feet' }, parts = { 'shin_l', 'shin_r' } },
+                shins = { carries = { 'feet' }, parts = { 'shin_l', 'shin_r' }, boots = { 'shin_l_slim', 'shin_r_slim' } },
             },
             Usual = { head = 'head', torso = 'torso', legs = 'legs', feet = 'shins', wrist = 'arm' },
             Covers = {

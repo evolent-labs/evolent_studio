@@ -120,9 +120,9 @@ local function applyMainModifier(session)
     if studioSettings.isOnLocation(settings) then
         modifier = FILTER_MODIFIER[settings.filter]
         strength = settings.filterPower / 100
-    elseif (settings.sunPower < 100 or session.car.isCutFromBare) and makeOwnModifiers()[SUN_MODIFIER] then
+    elseif (settings.sunPower < 100 or session.car.isSunless) and makeOwnModifiers()[SUN_MODIFIER] then
         modifier = SUN_MODIFIER
-        strength = session.car.isCutFromBare and 1.0 or 1 - settings.sunPower / 100
+        strength = session.car.isSunless and 1.0 or 1 - settings.sunPower / 100
     end
 
     if modifier ~= cache.mainModifier then

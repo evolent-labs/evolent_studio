@@ -26,6 +26,7 @@ local ARMS = 3
 local COVER_SEGMENTS = 12
 local COVER_RINGS = 6
 local ROTATION_ORDER = 2
+local UNSEEN = 0
 local LEVEL_SEGMENTS = 20
 local PED_TYPE = { male = 4, female = 5 }
 
@@ -120,6 +121,7 @@ local function createPed(gender, hash, at)
     SetPedCanPlayGestureAnims(ped, false)
     SetPedCanPlayVisemeAnims(ped, false, false)
     SetFacialIdleAnimOverride(ped, FACE_CLIP, nil)
+    SetEntityAlpha(ped, UNSEEN, false)
 
     return ped
 end
@@ -308,8 +310,9 @@ end
 ---@param piece ClothingPiece
 ---@param wornBy string
 ---@param form? table
+---@param variant? string
 ---@return boolean coversHead
-local function dress(ped, look, category, piece, wornBy, form)
+local function dress(ped, look, category, piece, wornBy, form, variant)
     SetPedDefaultComponentVariation(ped)
     blendFace(ped, look)
 
@@ -325,7 +328,7 @@ local function dress(ped, look, category, piece, wornBy, form)
     Wait(0)
 
     if form then
-        return mannequin.leavesHead(form)
+        return mannequin.leavesHead(form, variant)
     end
 
     if wornBy == 'item' then
@@ -335,9 +338,9 @@ local function dress(ped, look, category, piece, wornBy, form)
     return category.hideHead == true
 end
 
-local function coversOf(look, category, wornBy, form)
+local function coversOf(look, category, wornBy, form, variant)
     if form then
-        return mannequin.coversOf(form, look)
+        return mannequin.coversOf(form, look, variant)
     end
 
     if wornBy == 'person' then
@@ -465,13 +468,17 @@ function outfit.spawn(session, name)
     end
 
     local look = lookOf(piece.gender)
-    local form
+    local centre = session.scene.studioCentre
+    local form, variant
+
+    SetEntityCoordsNoOffset(ped, centre.x, centre.y, centre.z - GetModelDimensions(hash).z, false, false, false)
 
     if wornBy == 'mannequin' then
         form = select(2, mannequin.formFor(session, category, piece))
+        variant = mannequin.variantOf(look, piece)
     end
 
-    local coversHead = dress(ped, look, category, piece, wornBy, form)
+    local coversHead = dress(ped, look, category, piece, wornBy, form, variant)
 
     if category.bare == true and wornBy == 'item' then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
@@ -500,14 +507,23 @@ function outfit.spawn(session, name)
     local alone = form and category.bare == true and mannequin.headAlone(form) or nil
 
     if form then
-        mannequin.paint(session.settings.mannequinColour)
-        parts, problem = mannequin.attach(ped, piece.gender, mannequin.partsOf(form, category))
+        parts, problem = mannequin.attach(ped, piece.gender, mannequin.partsOf(form, category, variant), false)
 
         if not parts then
             DeleteEntity(ped)
             return nil, problem
         end
+
+        mannequin.paint(session.settings.mannequinColour)
     end
+
+    if not isCurrent() then
+        mannequin.remove(parts)
+        DeleteEntity(ped)
+        return nil, state.isStale(session) and 'The menu was closed' or 'Another subject was picked meanwhile'
+    end
+
+    local isHeadPiece = category.on == 'head'
 
     car.swap(session, ped, {
         kind = 'clothing',
@@ -518,13 +534,16 @@ function outfit.spawn(session, name)
         turn = tonumber(region.turn) or 0.0,
         hidesHead = coversHead,
         crop = category.crop == true and wornBy ~= 'item',
-        covers = coversOf(look, category, wornBy, form),
+        covers = coversOf(look, category, wornBy, form, variant),
         piece = piece,
         attached = parts,
         isCutFromBare = category.bare == true and (wornBy == 'item' or alone ~= nil),
+        isSunless = isHeadPiece and category.bare == true and (wornBy == 'item' or alone ~= nil),
         formAlone = alone,
         camera = presetOf(session, piece),
     })
+    ResetEntityAlpha(ped)
+    mannequin.reveal(parts)
     nui.send('subject', { kind = 'clothing', name = name })
 
     return ped
@@ -594,7 +613,7 @@ function outfit.showPiece(session, isShown)
     elseif piece.isProp then
         ClearPedProp(ped, piece.slot)
     else
-        SetPedComponentVariation(ped, piece.slot, 0, 0, 0)
+        SetPedComponentVariation(ped, piece.slot, HIDDEN, 0, 0)
     end
 end
 

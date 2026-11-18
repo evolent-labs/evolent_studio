@@ -13,6 +13,7 @@ local PAINT_SIZE = 4
 local ROTATION_ORDER = 2
 local FORM_LOD_DISTANCE = 10000
 local AUTO = 'auto'
+local NO_FORM = 'none'
 
 local paintTexture
 local isPainted = false
@@ -148,21 +149,43 @@ function mannequin.formFor(session, category, piece)
     return usual, forms[usual] or forms.full
 end
 
+---How a single piece asks to be shown, when the look of its gender names it: `boots` for shoes with a shaft, `none`
+---for pieces that bring their own skin and stand without a form.
+---@param look table
+---@param piece ClothingPiece
+---@return string?
+function mannequin.variantOf(look, piece)
+    local pieces = not piece.isProp and look.Mannequin and look.Mannequin.Pieces
+    local own = pieces and pieces[piece.slot]
+
+    return own and own[piece.drawable] or nil
+end
+
 ---True when the real head stands free beside or above a form and no level cover of the form hides it.
 ---@param form table
+---@param variant? string
 ---@return boolean
-function mannequin.leavesHead(form)
-    return not carries(form, 'head') and not form.covers
+function mannequin.leavesHead(form, variant)
+    return variant == NO_FORM or not carries(form, 'head') and not form.covers
 end
 
 ---The models of a form for a piece: slim where clothes lie on the form, with slim ankles for shoes, one side for a
 ---piece on a wrist.
 ---@param form table
 ---@param category table
+---@param variant? string
 ---@return string[]
-function mannequin.partsOf(form, category)
+function mannequin.partsOf(form, category, variant)
+    if variant == NO_FORM then
+        return {}
+    end
+
     if category.side and form[category.side] then
         return form[category.side]
+    end
+
+    if variant and form[variant] and hasModels(form[variant]) then
+        return form[variant]
     end
 
     if category.fit == 'shoes' and form.shoes then
@@ -179,9 +202,14 @@ end
 ---The level covers in the backdrop colour a form needs, such as the one over the real head above a neck cap.
 ---@param form table
 ---@param look table
+---@param variant? string
 ---@return table[]?
-function mannequin.coversOf(form, look)
+function mannequin.coversOf(form, look, variant)
     local covers = {}
+
+    if variant == NO_FORM then
+        return nil
+    end
 
     for _, name in ipairs(form.covers or {}) do
         local cover = config.Clothes.Mannequin.Covers[name]
@@ -220,6 +248,16 @@ function mannequin.headAlone(form)
     end
 end
 
+---Shows forms that were attached unseen.
+---@param forms? integer[]
+function mannequin.reveal(forms)
+    for _, form in ipairs(forms or {}) do
+        if DoesEntityExist(form) then
+            SetEntityVisible(form, true, false)
+        end
+    end
+end
+
 ---Deletes mannequin forms.
 ---@param forms? integer[]
 function mannequin.remove(forms)
@@ -248,10 +286,12 @@ function mannequin.paint(hex)
 
     CommitRuntimeTexture(paintTexture)
 
-    if not isPainted then
-        AddReplaceTexture(texture.dict, texture.name, PAINT_DICT, PAINT_NAME)
-        isPainted = true
+    if isPainted then
+        RemoveReplaceTexture(texture.dict, texture.name)
     end
+
+    AddReplaceTexture(texture.dict, texture.name, PAINT_DICT, PAINT_NAME)
+    isPainted = true
 end
 
 ---Gives the mannequin its own texture back.
@@ -268,9 +308,10 @@ end
 ---@param ped integer
 ---@param gender string
 ---@param parts string[]
+---@param isShown? boolean
 ---@return integer[]? attached
 ---@return string? problem
-function mannequin.attach(ped, gender, parts)
+function mannequin.attach(ped, gender, parts, isShown)
     local at = GetEntityCoords(ped)
     local attached = {}
 
@@ -292,6 +333,7 @@ function mannequin.attach(ped, gender, parts)
         end
 
         SetEntityCollision(object, false, false)
+        SetEntityVisible(object, isShown ~= false, false)
         SetEntityLodDist(object, FORM_LOD_DISTANCE)
         AttachEntityToEntity(object, ped, GetPedBoneIndex(ped, bone), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false, false, false, false, ROTATION_ORDER, true)
         attached[#attached + 1] = object
