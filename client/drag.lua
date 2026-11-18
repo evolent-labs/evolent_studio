@@ -31,6 +31,27 @@ local function moveSpot(session, at, offsetX, offsetY)
     car.place(session)
 end
 
+---Follows the mouse once a frame while the subject is dragged, however often the page reports it.
+local function followMouse(session, drag)
+    CreateThread(function()
+        while state.session == session and session.drag == drag do
+            local screen = drag.screen
+
+            if screen then
+                drag.screen = nil
+
+                local at = camera.groundAt(session, screen.x, screen.y)
+
+                if at then
+                    moveSpot(session, at, drag.dx, drag.dy)
+                end
+            end
+
+            Wait(0)
+        end
+    end)
+end
+
 local function settleInThread(session)
     CreateThread(function()
         car.settle(session)
@@ -56,6 +77,7 @@ nui.on('grab', function(data, cb)
         local spot = session.scene.spot
         local at = camera.groundAt(session, screenX, screenY) or vector3(spot.x, spot.y, spot.z)
         session.drag = { dx = spot.x - at.x, dy = spot.y - at.y }
+        followMouse(session, session.drag)
     end
 
     cb({ car = true })
@@ -71,11 +93,7 @@ nui.on('drag', function(data, cb)
         return
     end
 
-    local at = camera.groundAt(session, screenX, screenY)
-
-    if at then
-        moveSpot(session, at, drag.dx, drag.dy)
-    end
+    drag.screen = { x = screenX, y = screenY }
 end)
 
 nui.onStudioAction('spin', function(session, data)
