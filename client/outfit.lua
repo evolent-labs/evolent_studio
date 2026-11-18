@@ -12,13 +12,19 @@ local MODEL_LOAD_TIMEOUT_MS = 10000
 local ANIM_LOAD_TIMEOUT_MS = 5000
 local PRELOAD_TIMEOUT_MS = 800
 local POSE_START_TIMEOUT_MS = 1000
-local POSE_SETTLE_MS = 300
+local POSE_SETTLE_MS = 150
+local POSE_SETTLE_TIMEOUT_MS = 2000
+local POSE_STILL = 0.0005
 local ANIM_LOOPING = 1
 local ANIM_BLEND = 8.0
 local COUNT_DEPTH = 20.0
 local HIDDEN = -1
+local FACE_CLIP = 'mood_normal_1'
+local STILL_FACE_CLIP = 'dead_1'
 local HEAD = 0
-local MARKER_SPHERE = 28
+local ARMS = 3
+local COVER_SEGMENTS = 12
+local COVER_RINGS = 6
 local PED_TYPE = { male = 4, female = 5 }
 
 local BONES = {
@@ -107,6 +113,11 @@ local function createPed(gender, hash, at)
     SetEntityCollision(ped, false, false)
     SetEntityInvincible(ped, true)
     SetBlockingOfNonTemporaryEvents(ped, true)
+    SetPedCanHeadIk(ped, false)
+    SetPedCanPlayAmbientAnims(ped, false)
+    SetPedCanPlayGestureAnims(ped, false)
+    SetPedCanPlayVisemeAnims(ped, false, false)
+    SetFacialIdleAnimOverride(ped, FACE_CLIP, nil)
 
     return ped
 end
@@ -213,9 +224,9 @@ local function keptSlots(category, piece)
 end
 
 local function whyNotWearable(ped, piece, wornBy)
-    local head = wornBy == 'item' and mannequin.EMPTY_HEAD or mannequin.TEST_HEAD
+    local isHeadTest = wornBy == 'head' or wornBy == 'blend'
 
-    if wornBy ~= 'person' and not mannequin.hasHead(ped, piece.gender, head) then
+    if isHeadTest and not mannequin.hasHead(ped, piece.gender, mannequin.TEST_HEAD) then
         return mannequin.NOT_LOADED
     end
 
@@ -235,12 +246,49 @@ local function blendFace(ped, look)
     waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, PRELOAD_TIMEOUT_MS)
 end
 
+---The parts the game puts on together with a piece, such as the arms that fit under a top.
+---@param ped integer
+---@param look table
+---@param piece ClothingPiece
+---@return table<integer, integer>
+local function partsWornWith(ped, look, piece)
+    local parts = {}
+
+    if piece.isProp then
+        return parts
+    end
+
+    local fitted = look.Fitted and look.Fitted[piece.slot]
+    local arms = fitted and fitted[piece.drawable]
+
+    if arms then
+        parts[ARMS] = arms
+    end
+
+    local hash = GetHashNameForComponent(ped, piece.slot, piece.drawable, piece.texture)
+
+    if not hash or hash == 0 then
+        return parts
+    end
+
+    for index = 0, GetShopPedApparelForcedComponentCount(hash) - 1 do
+        local _, drawable, slot = GetForcedComponent(hash, index)
+
+        if subjects.COMPONENTS[slot] and slot ~= piece.slot and drawable >= 0 and drawable < drawableCount(ped, slot, false) then
+            parts[slot] = drawable
+        end
+    end
+
+    return parts
+end
+
 local function dressBody(ped, look, category, piece)
     local kept = keptSlots(category, piece)
+    local wornWith = partsWornWith(ped, look, piece)
 
     for slot in pairs(subjects.COMPONENTS) do
         local isThePiece = not piece.isProp and slot == piece.slot
-        local drawable = look.Base and look.Base[slot]
+        local drawable = wornWith[slot] or look.Base and look.Base[slot]
 
         if kept and not kept[slot] then
             SetPedComponentVariation(ped, slot, HIDDEN, 0, 0)
@@ -250,24 +298,33 @@ local function dressBody(ped, look, category, piece)
     end
 end
 
-local function hideBody(ped, gender)
+local function hideBody(ped)
     for slot in pairs(subjects.COMPONENTS) do
         SetPedComponentVariation(ped, slot, HIDDEN, 0, 0)
     end
-
-    mannequin.wearHead(ped, gender, mannequin.EMPTY_HEAD)
 end
 
+---Dresses the ped for the picture and tells whether a cover has to hide its head.
+---@param ped integer
+---@param look table
+---@param category table
+---@param piece ClothingPiece
+---@param wornBy string
+---@return boolean coversHead
 local function dress(ped, look, category, piece, wornBy)
     SetPedDefaultComponentVariation(ped)
 
-    if wornBy == 'item' then
-        hideBody(ped, piece.gender)
-    elseif wornBy == 'person' then
+    if wornBy == 'person' or wornBy == 'item' then
         blendFace(ped, look)
-        dressBody(ped, look, category, piece)
+    end
+
+    if wornBy == 'item' then
+        hideBody(ped)
     else
         dressBody(ped, look, category, piece)
+    end
+
+    if wornBy == 'head' or wornBy == 'blend' then
         mannequin.wearHead(ped, piece.gender, mannequin.TEST_HEAD)
     end
 
@@ -279,6 +336,12 @@ local function dress(ped, look, category, piece, wornBy)
     wear(ped, piece.slot, piece.drawable, piece.texture, piece.isProp)
     Wait(0)
     Wait(0)
+
+    if wornBy == 'item' then
+        return category.bare ~= true
+    end
+
+    return wornBy == 'person' and category.hideHead == true
 end
 
 local function holdPose(ped, pose)
@@ -298,6 +361,23 @@ local function holdPose(ped, pose)
     waitUntil(function() return util.isTrue(IsEntityPlayingAnim(ped, pose.dict, pose.clip, 3)) end, POSE_START_TIMEOUT_MS)
     SetEntityAnimCurrentTime(ped, pose.dict, pose.clip, phase)
     SetEntityAnimSpeed(ped, pose.dict, pose.clip, 0.0)
+end
+
+local function waitForStillPose(ped)
+    local deadline = GetGameTimer() + POSE_SETTLE_TIMEOUT_MS
+    local before
+
+    repeat
+        Wait(POSE_SETTLE_MS)
+
+        if not DoesEntityExist(ped) then
+            return
+        end
+
+        local hands = GetPedBoneCoords(ped, BONES.SKEL_L_Hand, 0.0, 0.0, 0.0) + GetPedBoneCoords(ped, BONES.SKEL_R_Hand, 0.0, 0.0, 0.0)
+        local isStill = before ~= nil and #(hands - before) < POSE_STILL
+        before = hands
+    until isStill or GetGameTimer() > deadline
 end
 
 local function regionBox(ped, region)
@@ -382,10 +462,15 @@ function outfit.spawn(session, name)
 
     local look = lookOf(piece.gender)
 
-    dress(ped, look, category, piece, wornBy)
+    local coversHead = dress(ped, look, category, piece, wornBy)
+
+    if category.bare == true and wornBy == 'item' then
+        SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
+    end
+
     holdPose(ped, look.Pose)
     holdPose(ped, category.pose and config.Clothes.Poses[category.pose])
-    Wait(POSE_SETTLE_MS)
+    waitForStillPose(ped)
 
     if not isCurrent() or not DoesEntityExist(ped) then
         if DoesEntityExist(ped) then
@@ -409,7 +494,10 @@ function outfit.spawn(session, name)
         low = low,
         high = high,
         turn = tonumber(region.turn) or 0.0,
-        hidesHead = category.hideHead == true and wornBy == 'person',
+        hidesHead = coversHead,
+        crop = category.crop == true and wornBy == 'person',
+        piece = piece,
+        isCutFromBare = category.bare == true and wornBy == 'item',
         camera = presetOf(session, piece),
     })
     nui.send('subject', { kind = 'clothing', name = name })
@@ -421,7 +509,78 @@ function outfit.spawn(session, name)
     return ped
 end
 
----Draws a ball in the backdrop colour over the head, so the cut out picture of a top has no head.
+---Puts the piece of the studio on the person or takes it off, for the shot that tells the piece from the head.
+---@param session StudioSession
+---@param isShown boolean
+function outfit.showPiece(session, isShown)
+    local ped, piece = session.car.entity, session.car.piece
+
+    if not piece or not ped or not DoesEntityExist(ped) then
+        return
+    end
+
+    if isShown then
+        wear(ped, piece.slot, piece.drawable, piece.texture, piece.isProp)
+    elseif piece.isProp then
+        ClearPedProp(ped, piece.slot)
+    else
+        SetPedComponentVariation(ped, piece.slot, 0, 0, 0)
+    end
+end
+
+local coverShape
+
+local function coverTriangles()
+    if coverShape then
+        return coverShape
+    end
+
+    local function at(ring, segment)
+        local tilt = math.pi * ring / COVER_RINGS
+        local turn = 2 * math.pi * segment / COVER_SEGMENTS
+
+        return { math.sin(tilt) * math.cos(turn), math.sin(tilt) * math.sin(turn), math.cos(tilt) }
+    end
+
+    coverShape = {}
+
+    for ring = 0, COVER_RINGS - 1 do
+        for segment = 0, COVER_SEGMENTS - 1 do
+            local a, b = at(ring, segment), at(ring, segment + 1)
+            local c, d = at(ring + 1, segment + 1), at(ring + 1, segment)
+
+            coverShape[#coverShape + 1] = { a, b, c }
+            coverShape[#coverShape + 1] = { a, c, d }
+        end
+    end
+
+    return coverShape
+end
+
+local function drawCover(shape, at, heading, colour)
+    local cos, sin = math.cos(heading), math.sin(heading)
+    local forward = tonumber(shape.Forward) or 0.0
+    local centre = vector3(at.x - sin * forward, at.y + cos * forward, at.z + shape.Lift)
+    local halfWidth, halfDepth, halfHeight = shape.Width / 2, shape.Depth / 2, shape.Height / 2
+    local r, g, b = colour[1], colour[2], colour[3]
+
+    local function place(point)
+        local x, y = point[1] * halfWidth, point[2] * halfDepth
+
+        return centre.x + x * cos - y * sin, centre.y + x * sin + y * cos, centre.z + point[3] * halfHeight
+    end
+
+    for _, triangle in ipairs(coverTriangles()) do
+        local ax, ay, az = place(triangle[1])
+        local bx, by, bz = place(triangle[2])
+        local cx, cy, cz = place(triangle[3])
+
+        DrawPoly(ax, ay, az, bx, by, bz, cx, cy, cz, r, g, b, 255)
+        DrawPoly(cx, cy, cz, bx, by, bz, ax, ay, az, r, g, b, 255)
+    end
+end
+
+---Draws rounded covers in the backdrop colour over the head and the neck, so the cut out picture has no head.
 ---@param session StudioSession
 ---@param colour integer[]
 function outfit.coverHead(session, colour)
@@ -432,18 +591,12 @@ function outfit.coverHead(session, colour)
         return
     end
 
-    local cover = config.Clothes.HeadCover
     local at = GetPedBoneCoords(ped, BONES.SKEL_Head, 0.0, 0.0, 0.0)
+    local heading = math.rad(GetEntityHeading(ped))
 
-    DrawMarker(
-        MARKER_SPHERE,
-        at.x, at.y, at.z + cover.Lift,
-        0.0, 0.0, 0.0,
-        0.0, 0.0, GetEntityHeading(ped),
-        cover.Width + 0.0, cover.Depth + 0.0, cover.Height + 0.0,
-        colour[1], colour[2], colour[3], 255,
-        false, false, 2, false, nil, nil, false
-    )
+    for _, shape in ipairs(config.Clothes.HeadCover) do
+        drawCover(shape, at, heading, colour)
+    end
 end
 
 return outfit

@@ -100,12 +100,10 @@
           <button type="button" class:on={clothes.every} onclick={() => (clothes.every = true)}>On</button>
         </div>
       </div>
-      {#if session.mannequin}
-        <div class="carrow every">
-          <span>Worn by</span>
-          <WornBy />
-        </div>
-      {/if}
+      <div class="carrow every">
+        <span>Worn by</span>
+        <WornBy />
+      </div>
     </div>
     <div class="visible">
       <button type="button" onclick={() => clothes.selectVisible(!allChecked)}>

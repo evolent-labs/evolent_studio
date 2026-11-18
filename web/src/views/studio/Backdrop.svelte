@@ -456,7 +456,7 @@
 
       if (found) {
         looked = true;
-        car = (studio.settings.frame !== 'icon' && preview.hasBox && boxRect(preview.only, w, h)) || found;
+        car = ((studio.settings.frame !== 'icon' || preview.crop) && preview.hasBox && boxRect(preview.only, w, h)) || found;
       }
 
       if (car) {

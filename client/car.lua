@@ -574,6 +574,9 @@ function car.spawn(session, model)
     carState.high = nil
     carState.turn = 0.0
     carState.hidesHead = false
+    carState.crop = false
+    carState.piece = nil
+    carState.isCutFromBare = false
     carState.pose = nil
     carState.rest = nil
     carState.isSettling = false
@@ -617,6 +620,9 @@ end
 ---@field high? vector3
 ---@field turn? number
 ---@field hidesHead? boolean
+---@field crop? boolean
+---@field piece? ClothingPiece
+---@field isCutFromBare? boolean
 ---@field camera? table
 
 ---Puts a prop or a person in the studio in place of the subject that is there.
@@ -639,6 +645,9 @@ function car.swap(session, entity, subject)
     carState.high = subject.high
     carState.turn = subject.turn or 0.0
     carState.hidesHead = subject.hidesHead == true
+    carState.crop = subject.crop == true
+    carState.piece = subject.piece
+    carState.isCutFromBare = subject.isCutFromBare == true
     carState.pose = nil
     carState.goal = nil
     carState.rest = nil

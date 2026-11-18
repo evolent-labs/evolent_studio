@@ -1,6 +1,7 @@
 local car = require 'client.car'
 local config = require 'config'
 local nui = require 'client.nui'
+local outfit = require 'client.outfit'
 local studioSettings = require 'shared.settings'
 local state = require 'client.state'
 local subject = require 'client.subject'
@@ -25,6 +26,7 @@ local IMAGE_SHOTS = {
     { key = 'black', backdrop = 'black' },
     { key = 'white', backdrop = 'white' },
 }
+local BARE_SHOT = { key = 'bare', backdrop = 'black', isBare = true }
 local SCENE_IMAGE_SHOTS = 1
 
 ---The screenshot resource that is running, if any.
@@ -66,6 +68,10 @@ local function takeShots(session, vehicle, model, resource, steps, onLayer, plan
 
         nui.send('shooting', { on = true, layer = step, steps = steps, model = model, kind = kind })
         session.scene.backdrop = shot.backdrop
+
+        if shot.isBare then
+            outfit.showPiece(session, false)
+        end
 
         if shot.primary then
             SetVehicleCustomPrimaryColour(vehicle, shot.primary[1], shot.primary[2], shot.primary[3])
@@ -197,13 +203,23 @@ function shoot.shootImage(session, key, onLayer)
     end
 
     local isOnLocation = studioSettings.isOnLocation(session.settings)
-    local steps = isOnLocation and SCENE_IMAGE_SHOTS or #IMAGE_SHOTS
+    local plan = IMAGE_SHOTS
+
+    if session.car.isCutFromBare and not isOnLocation then
+        plan = { IMAGE_SHOTS[1], IMAGE_SHOTS[2], BARE_SHOT }
+    end
+
+    local steps = isOnLocation and SCENE_IMAGE_SHOTS or #plan
 
     session.isShooting = true
-    local shots, shotProblem = takeShots(session, entity, key, resource, steps, onLayer, IMAGE_SHOTS, kind)
+    local shots, shotProblem = takeShots(session, entity, key, resource, steps, onLayer, plan, kind)
     session.isShooting = false
     session.scene.backdrop = nil
     ClearHdArea()
+
+    if plan ~= IMAGE_SHOTS and session.car.entity == entity then
+        outfit.showPiece(session, true)
+    end
 
     if not shots then
         if not state.isStale(session) then
@@ -221,6 +237,7 @@ function shoot.shootImage(session, key, onLayer)
         width = session.settings.width,
         scene = isOnLocation,
         model = key,
+        crop = session.car.crop,
         box = session.camera.box,
         foot = session.camera.footprint,
         limit = config.MaxLayerKB,

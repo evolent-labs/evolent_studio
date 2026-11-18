@@ -22,11 +22,7 @@ end
 ---@param session StudioSession
 ---@return 'person'|'item'|'head'|'blend'
 function mannequin.wornBy(session)
-    if not mannequin.isStarted() then
-        return 'person'
-    end
-
-    if session.headTest then
+    if session.headTest and mannequin.isStarted() then
         return session.headTest
     end
 

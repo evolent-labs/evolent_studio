@@ -174,11 +174,9 @@
       <button type="button" class:on={piece.gender === gender} onclick={() => pickGender(gender)}>{label}</button>
     {/each}
   </div>
-  {#if session.mannequin}
-    <span class="plab">Worn by</span>
-    <WornBy wide />
-    <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
-  {/if}
+  <span class="plab">Worn by</span>
+  <WornBy wide />
+  <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
   <span class="plab">Category</span>
   <div class="opts two">
     {#each CATEGORIES as category (`${category.isProp}:${category.slot}`)}

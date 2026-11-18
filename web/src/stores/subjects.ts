@@ -31,7 +31,7 @@ export const CATEGORIES: Category[] = [
   { slot: 6, isProp: true, label: 'Watches' },
   { slot: 7, isProp: true, label: 'Bracelets' },
 ];
-export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop'];
+export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop', 'Without the piece'];
 export const KIND_NAMES: Record<SubjectKind, string> = { vehicle: 'Car', prop: 'Prop', clothing: 'Clothes' };
 export const KIND_WORDS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'prop', clothing: 'piece' };
 export const KIND_ICONS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'box', clothing: 'shirt' };

@@ -719,6 +719,7 @@ export const preview = {
   carAt: (_x: number, _y: number) => false,
   only: [0.4, 0.35, 0.6, 0.65],
   hasBox: false,
+  crop: false,
   foot: null as number[][] | null,
 };
 
@@ -855,6 +856,7 @@ if (typeof window !== 'undefined') {
     if (data?.type === 'carbox' && Array.isArray(data.box) && data.box.length === 4) {
       preview.only = data.box.map(Number);
       preview.hasBox = true;
+      preview.crop = data.crop === true;
       preview.foot = Array.isArray(data.foot) && data.foot.length > 2 ? data.foot : null;
     }
   });

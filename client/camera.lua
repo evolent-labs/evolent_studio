@@ -412,7 +412,7 @@ function camera.sendBox(session, box, footprint)
         cameraState.box = box
         cameraState.footprint = footprint
         cameraState.boxSentAt = GetGameTimer() + BOX_RESEND_MS
-        nui.send('carbox', { box = box, foot = footprint })
+        nui.send('carbox', { box = box, foot = footprint, crop = session.car.crop })
     end
 end
 

@@ -32,7 +32,7 @@ return {
         Male = {
             Model = 'mp_m_freemode_01',
             Face = 0,
-            Pose = { dict = 'mp_character_creation@customise@male_a', clip = 'loop' },
+            Pose = { dict = 'move_m@generic', clip = 'idle' },
             Base = {
                 [1] = 0,
                 [2] = 0,
@@ -50,7 +50,7 @@ return {
         Female = {
             Model = 'mp_f_freemode_01',
             Face = 21,
-            Pose = { dict = 'mp_character_creation@customise@female_a', clip = 'loop' },
+            Pose = { dict = 'move_f@generic', clip = 'idle' },
             Base = {
                 [1] = 0,
                 [2] = 0,
@@ -75,9 +75,12 @@ return {
                     'SKEL_R_Clavicle',
                     'SKEL_L_UpperArm',
                     'SKEL_R_UpperArm',
+                    'SKEL_L_Hand',
+                    'SKEL_R_Hand',
                     'SKEL_Pelvis',
                 },
                 pad = 0.12,
+                below = 0.1,
             },
             back = {
                 bones = { 'SKEL_Neck_1', 'SKEL_L_Clavicle', 'SKEL_R_Clavicle', 'SKEL_Pelvis' },
@@ -85,40 +88,44 @@ return {
                 turn = 180,
             },
             legs = {
-                bones = { 'SKEL_Pelvis', 'SKEL_L_Thigh', 'SKEL_R_Thigh', 'SKEL_L_Calf', 'SKEL_R_Calf' },
+                bones = { 'SKEL_Pelvis', 'SKEL_L_Thigh', 'SKEL_R_Thigh', 'SKEL_L_Foot', 'SKEL_R_Foot', 'SKEL_L_Toe0', 'SKEL_R_Toe0' },
                 pad = 0.1,
+                above = 0.08,
             },
             feet = { bones = { 'SKEL_L_Foot', 'SKEL_R_Foot', 'SKEL_L_Toe0', 'SKEL_R_Toe0' }, pad = 0.08, above = 0.06 },
-            leftWrist = { bones = { 'SKEL_L_Hand', 'SKEL_L_Forearm' }, pad = 0.06 },
-            rightWrist = { bones = { 'SKEL_R_Hand', 'SKEL_R_Forearm' }, pad = 0.06, turn = -70 },
+            leftWrist = { bones = { 'SKEL_L_Hand' }, pad = 0.11 },
+            rightWrist = { bones = { 'SKEL_R_Hand' }, pad = 0.11, turn = -70 },
         },
 
         Components = {
-            [1] = { region = 'head', keep = { 2 } },
-            [2] = { region = 'head', keep = {} },
-            [3] = { region = 'chest' },
-            [4] = { region = 'legs' },
-            [5] = { region = 'back', hideHead = true },
-            [6] = { region = 'feet' },
-            [7] = { region = 'chest', hideHead = true },
-            [8] = { region = 'chest', hideHead = true },
-            [9] = { region = 'chest', hideHead = true },
-            [10] = { region = 'chest' },
-            [11] = { region = 'chest', hideHead = true },
+            [1] = { region = 'head', keep = { 2 }, bare = true },
+            [2] = { region = 'head', keep = {}, bare = true },
+            [3] = { region = 'chest', keep = {}, hideHead = true },
+            [4] = { region = 'legs', keep = { 6 }, hideHead = true },
+            [5] = { region = 'back', keep = { 3 }, hideHead = true },
+            [6] = { region = 'feet', keep = {}, hideHead = true },
+            [7] = { region = 'chest', keep = { 3 }, hideHead = true },
+            [8] = { region = 'chest', keep = { 3 }, hideHead = true },
+            [9] = { region = 'chest', keep = { 3 }, hideHead = true },
+            [10] = { region = 'chest', keep = { 3, 11 }, hideHead = true },
+            [11] = { region = 'chest', keep = { 3, 8, 10 }, hideHead = true },
         },
 
         PedProps = {
-            [0] = { region = 'head', keep = { 2 } },
-            [1] = { region = 'head', keep = { 2 } },
-            [2] = { region = 'head', keep = { 2 } },
-            [6] = { region = 'leftWrist', pose = 'wrist' },
-            [7] = { region = 'rightWrist', pose = 'wrist' },
+            [0] = { region = 'head', keep = { 2 }, bare = true },
+            [1] = { region = 'head', keep = { 2 }, bare = true },
+            [2] = { region = 'head', keep = { 2 }, bare = true },
+            [6] = { region = 'leftWrist', pose = 'wrist', keep = { 3 }, crop = true },
+            [7] = { region = 'rightWrist', pose = 'wrist', keep = { 3 }, crop = true },
         },
 
         Poses = {
             wrist = { dict = 'anim@heists@ornate_bank@grab_cash', clip = 'grab', flag = 49, phase = 0.5 },
         },
 
-        HeadCover = { Lift = 0.136, Width = 0.12, Depth = 0.15, Height = 0.315 },
+        HeadCover = {
+            { Lift = 0.035, Forward = 0.02, Width = 0.22, Depth = 0.28, Height = 0.32 },
+            { Lift = -0.11, Forward = -0.02, Width = 0.16, Depth = 0.17, Height = 0.25 },
+        },
     },
 }

@@ -27,7 +27,7 @@ import {
 export type Fix = { bright: number; contrast: number; saturation: number; warm: number };
 export type Layers = { black: string; primary: string; secondary: string; fix?: Fix };
 type Shots = Layers & { white?: string };
-type ImageShots = { black: string; white?: string };
+type ImageShots = { black: string; white?: string; bare?: string };
 
 const fixOf = (look?: Look): Fix | undefined => {
   if (!look || !corrected(look)) return undefined;
@@ -233,6 +233,122 @@ function buildMatte(
   }
 
   return { alpha, width, height, grid, gridW, gridH, cellOf, backdrop: dark };
+}
+
+const BARE_SAME = 7;
+const BARE_CHANGED = 19;
+const BARE_BACKDROP = 6;
+const SHADE_DARKEST = 30;
+const SHADE_RATIO = [0.5, 1.35];
+const SHADE_HUE = 0.02;
+const BARE_SPECK = 2;
+const BARE_HOLE = 3;
+
+function spread(cells: Uint8Array, width: number, height: number, reach: number, grow: boolean) {
+  const from = grow ? 0 : 1;
+  const to = grow ? 1 : 0;
+  const rows = new Uint8Array(cells.length);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let value = from;
+      for (let d = -reach; d <= reach && value === from; d++) {
+        const at = x + d;
+        if (at >= 0 && at < width && cells[y * width + at] === to) value = to;
+      }
+      rows[y * width + x] = value;
+    }
+  }
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let value = from;
+      for (let d = -reach; d <= reach && value === from; d++) {
+        const at = y + d;
+        if (at >= 0 && at < height && rows[at * width + x] === to) value = to;
+      }
+      cells[y * width + x] = value;
+    }
+  }
+}
+
+function fillHoles(cells: Uint8Array, width: number, height: number) {
+  const outside = new Uint8Array(cells.length);
+  const stack: number[] = [];
+  const visit = (at: number) => {
+    if (!cells[at] && !outside[at]) {
+      outside[at] = 1;
+      stack.push(at);
+    }
+  };
+
+  for (let x = 0; x < width; x++) {
+    visit(x);
+    visit((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    visit(y * width);
+    visit(y * width + width - 1);
+  }
+
+  while (stack.length) {
+    const at = stack.pop()!;
+    const x = at % width;
+    if (x > 0) visit(at - 1);
+    if (x < width - 1) visit(at + 1);
+    if (at >= width) visit(at - width);
+    if (at < cells.length - width) visit(at + width);
+  }
+
+  for (let i = 0; i < cells.length; i++) {
+    if (!outside[i]) cells[i] = 1;
+  }
+}
+
+function isShadeOnly(worn: Uint8ClampedArray, bare: Uint8ClampedArray, at: number) {
+  const wornSum = worn[at] + worn[at + 1] + worn[at + 2];
+  const bareSum = bare[at] + bare[at + 1] + bare[at + 2];
+  if (wornSum < SHADE_DARKEST || bareSum < SHADE_DARKEST) return false;
+
+  const ratio = wornSum / bareSum;
+  if (ratio < SHADE_RATIO[0] || ratio > SHADE_RATIO[1]) return false;
+
+  for (let n = 0; n < 3; n++) {
+    if (Math.abs(worn[at + n] / wornSum - bare[at + n] / bareSum) > SHADE_HUE) return false;
+  }
+
+  return true;
+}
+
+function dropUnchanged(mask: Mask, worn: Uint8ClampedArray, bare: Uint8ClampedArray) {
+  const { alpha, width, height } = mask;
+  const share = new Float32Array(alpha.length);
+  const changed = new Uint8Array(alpha.length);
+
+  for (let i = 0; i < alpha.length; i++) {
+    if (alpha[i] === 0) continue;
+
+    const at = i * 4;
+    const change = Math.max(Math.abs(worn[at] - bare[at]), Math.abs(worn[at + 1] - bare[at + 1]), Math.abs(worn[at + 2] - bare[at + 2]));
+    const isBackdrop = Math.max(bare[at], bare[at + 1], bare[at + 2]) <= BARE_BACKDROP;
+
+    if (isBackdrop) share[i] = 1;
+    else if (!isShadeOnly(worn, bare, at)) share[i] = Math.min(1, Math.max(0, (change - BARE_SAME) / (BARE_CHANGED - BARE_SAME)));
+    changed[i] = share[i] > 0.5 ? 1 : 0;
+  }
+
+  spread(changed, width, height, BARE_SPECK, false);
+  spread(changed, width, height, BARE_SPECK + BARE_HOLE, true);
+  spread(changed, width, height, BARE_HOLE, false);
+  fillHoles(changed, width, height);
+
+  const edge = new Uint8Array(changed);
+  spread(edge, width, height, 1, false);
+
+  for (let i = 0; i < alpha.length; i++) {
+    if (!changed[i]) alpha[i] = 0;
+    else if (!edge[i]) alpha[i] *= Math.max(0.5, share[i]);
+  }
 }
 
 function keepCarOnly(mask: Mask, box?: number[]) {
@@ -760,7 +876,7 @@ function finish(surface: Surface, fix?: Fix, look?: Look, limit?: number) {
   return encode(surface.canvas, look, limit);
 }
 
-async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][], limit?: number) {
+async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][], limit?: number, crop?: boolean) {
   if (!shots.white) throw new Error('The white backdrop shot is missing');
 
   const [image, white] = await Promise.all([load(shots.black), load(shots.white)]);
@@ -773,13 +889,14 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   const blackData = pixels(image).data.data;
   const whiteData = pixels(white).data.data;
   const mask = buildMatte(blackData, whiteData, width, height, box, backdropByChange(blackData, whiteData, width, height));
+  if (shots.bare) dropUnchanged(mask, blackData, pixels(await load(shots.bare)).data.data);
   keepCarOnly(mask, box);
 
   const seen = findCarBounds(mask, 'subject');
-  const subject = look?.frame === 'icon' ? seen : (boxRect(box, width, height) ?? seen);
+  const subject = look?.frame === 'icon' && !crop ? seen : (boxRect(box, width, height) ?? seen);
   const layout = layoutFor(subject, look, maxWidth);
-  const crop = cropAround(union(subject, seen), width, height);
-  const cutout = cutOut(image, mask, crop, layout);
+  const around = cropAround(union(subject, seen), width, height);
+  const cutout = cutOut(image, mask, around, layout);
 
   smoothEdges(cutout, look);
   sharpen(cutout, look?.itemSharp ?? 0);
@@ -950,7 +1067,7 @@ export function listenForJobs() {
     } else if (request.action === 'cutImage') {
       const cutting = request.scene
         ? keepImage(request.shots, request.width, model)
-        : cutImage(request.shots, request.width, model, request.box, request.foot, request.limit);
+        : cutImage(request.shots, request.width, model, request.box, request.foot, request.limit, request.crop === true);
       job = cutting.then((image) => ({ image }));
     } else if (request.action === 'paint') {
       job = paint(request.key, request.layers, request.primary, request.secondary).then(({ image }) => ({ image }));
