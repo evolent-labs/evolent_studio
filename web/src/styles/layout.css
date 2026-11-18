@@ -278,16 +278,3 @@
   padding: 20px var(--page-x) 24px;
 }
 
-.menu button.first {
-  margin-top: 13px;
-}
-
-.menu button.first::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -8px;
-  height: 1px;
-  background: var(--border);
-}
