@@ -7,6 +7,7 @@ local prop = {}
 
 local MODEL_LOAD_TIMEOUT_MS = 10000
 local SMALLEST_SIZE = 0.01
+local FRONT_TURN = 180.0
 
 ---True when the model is an object the game has, not a vehicle or a ped.
 ---@param model string
@@ -78,7 +79,7 @@ function prop.spawn(session, model)
     FreezeEntityPosition(object, true)
     SetEntityCollision(object, false, false)
 
-    car.swap(session, object, { kind = 'prop', name = model, hash = hash })
+    car.swap(session, object, { kind = 'prop', name = model, hash = hash, turn = FRONT_TURN })
     nui.send('subject', { kind = 'prop', name = model })
 
     return object
