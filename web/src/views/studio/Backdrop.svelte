@@ -118,7 +118,8 @@
       gl_FragColor = vec4(colour, 1.0);
     }`;
 
-  const MASK_W = 256;
+  const MASK_W = 384;
+  const MASK_MARGIN = 2;
   const REPAINT_MS = 120;
   const SHADOW_EVERY = 4;
   const GROUND_W = 512;
@@ -228,6 +229,8 @@
     let pixels = new Uint8Array(0);
     let fresh = new Uint8Array(0);
     let grid = new Uint8Array(0);
+    let rows = new Uint8Array(0);
+    let wide = new Uint8Array(0);
     let bottoms = new Int32Array(MASK_W);
     let ground: Point[] = [];
     let floor: Point[] | null = null;
@@ -273,6 +276,29 @@
       gl.activeTexture(gl.TEXTURE0);
     };
 
+    function widen(keep: Uint8Array) {
+      for (let y = 0; y < maskH; y++) {
+        for (let x = 0; x < MASK_W; x++) {
+          let on = 0;
+          for (let d = -MASK_MARGIN; d <= MASK_MARGIN && !on; d++) {
+            const at = x + d;
+            if (at >= 0 && at < MASK_W) on = keep[y * MASK_W + at];
+          }
+          rows[y * MASK_W + x] = on;
+        }
+      }
+      for (let y = 0; y < maskH; y++) {
+        for (let x = 0; x < MASK_W; x++) {
+          let on = 0;
+          for (let d = -MASK_MARGIN; d <= MASK_MARGIN && !on; d++) {
+            const at = y + d;
+            if (at >= 0 && at < maskH) on = rows[at * MASK_W + x];
+          }
+          wide[y * MASK_W + x] = on ? 255 : 0;
+        }
+      }
+    }
+
     function findCar(w: number, h: number, outline: boolean): Rect | null | 'skip' {
       gl!.bindFramebuffer(gl!.FRAMEBUFFER, uniforms.fbo);
       gl!.viewport(0, 0, MASK_W, maskH);
@@ -301,12 +327,10 @@
       }
       odd = 0;
       if (count) usual = fill;
-      for (let i = 0; i < n; i++) {
-        pixels[i] = grid[i] && keep[i] ? 255 : 0;
-        keep[i] *= 255;
-      }
+      for (let i = 0; i < n; i++) pixels[i] = grid[i] && keep[i] ? 255 : 0;
+      widen(keep);
       gl!.activeTexture(gl!.TEXTURE0 + UNITS.keep);
-      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.LUMINANCE, MASK_W, maskH, 0, gl!.LUMINANCE, gl!.UNSIGNED_BYTE, keep);
+      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.LUMINANCE, MASK_W, maskH, 0, gl!.LUMINANCE, gl!.UNSIGNED_BYTE, wide);
       gl!.activeTexture(gl!.TEXTURE0);
       let x0 = MASK_W;
       let x1 = -1;
@@ -429,6 +453,8 @@
         pixels = new Uint8Array(MASK_W * maskH);
         fresh = new Uint8Array(MASK_W * maskH * 4);
         grid = new Uint8Array(MASK_W * maskH);
+        rows = new Uint8Array(MASK_W * maskH);
+        wide = new Uint8Array(MASK_W * maskH);
         usual = 0;
         silhouette.canvas.width = MASK_W;
         silhouette.canvas.height = maskH;
@@ -449,12 +475,7 @@
       const shadowNow = tick++ % SHADOW_EVERY === 0;
       const found = findCar(w, h, shadowNow);
 
-      if (found === 'skip') {
-        frame = requestAnimationFrame(draw);
-        return;
-      }
-
-      if (found) {
+      if (found && found !== 'skip') {
         looked = true;
         car = ((studio.settings.frame !== 'icon' || preview.crop) && preview.hasBox && boxRect(preview.only, w, h)) || found;
       }
