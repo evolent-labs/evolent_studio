@@ -322,7 +322,7 @@ local function dress(ped, look, category, piece, wornBy)
     Wait(0)
 
     if wornBy == 'mannequin' then
-        return not mannequin.hasHead(mannequin.setOf(category))
+        return not mannequin.hasHead(mannequin.setOf(mannequin.setName(look, category, piece)))
     end
 
     if wornBy == 'item' then
@@ -332,9 +332,9 @@ local function dress(ped, look, category, piece, wornBy)
     return category.hideHead == true
 end
 
-local function coversOf(category, wornBy)
+local function coversOf(look, category, piece, wornBy)
     if wornBy == 'mannequin' then
-        return mannequin.coversOf(category)
+        return mannequin.coversOf(mannequin.setName(look, category, piece))
     end
 
     if wornBy == 'person' then
@@ -492,7 +492,7 @@ function outfit.spawn(session, name)
 
     if wornBy == 'mannequin' then
         mannequin.paint(session.settings.mannequinColour)
-        parts, problem = mannequin.attach(ped, piece.gender, mannequin.setOf(category))
+        parts, problem = mannequin.attach(ped, piece.gender, mannequin.setOf(mannequin.setName(look, category, piece)))
 
         if not parts then
             DeleteEntity(ped)
@@ -509,7 +509,7 @@ function outfit.spawn(session, name)
         turn = tonumber(region.turn) or 0.0,
         hidesHead = coversHead,
         crop = category.crop == true and wornBy ~= 'item',
-        covers = coversOf(category, wornBy),
+        covers = coversOf(look, category, piece, wornBy),
         piece = piece,
         attached = parts,
         isCutFromBare = category.bare == true and wornBy == 'item',

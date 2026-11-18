@@ -36,12 +36,23 @@ function mannequin.wornBy(session)
     return wornBy
 end
 
----The parts of the mannequin a clothing category is shown on.
+---The name of the set of mannequin parts a piece is shown on: its own from the look of the gender, or that of its category.
+---@param look table
 ---@param category table
+---@param piece ClothingPiece
+---@return string
+function mannequin.setName(look, category, piece)
+    local own = not piece.isProp and look.Mannequin and look.Mannequin[piece.slot]
+
+    return own and own[piece.drawable] or category.mannequin or 'top'
+end
+
+---The parts of a set.
+---@param name string
 ---@return string[]
-function mannequin.setOf(category)
+function mannequin.setOf(name)
     local sets = config.Clothes.Mannequin.Sets
-    return sets[category.mannequin] or sets.top
+    return sets[name] or sets.top
 end
 
 local function hasPart(parts, name)
@@ -61,11 +72,11 @@ function mannequin.hasHead(parts)
     return hasPart(parts, 'head')
 end
 
----The covers in the backdrop colour that end the parts of a category cleanly, such as the bust under a head.
----@param category table
+---The covers in the backdrop colour that end the parts of a set cleanly, such as the bust under a head.
+---@param name string
 ---@return table[]?
-function mannequin.coversOf(category)
-    return config.Clothes.Mannequin.Covers[category.mannequin or 'top']
+function mannequin.coversOf(name)
+    return config.Clothes.Mannequin.Covers[name]
 end
 
 local function boneOf(part)

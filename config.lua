@@ -33,6 +33,9 @@ return {
             Model = 'mp_m_freemode_01',
             Face = 0,
             Pose = { dict = 'move_m@generic', clip = 'idle' },
+            Mannequin = {
+                [6] = { [0] = 'boots', [4] = 'boots', [5] = 'none', [6] = 'boots', [7] = 'boots', [8] = 'boots', [9] = 'boots', [10] = 'boots', [12] = 'boots', [14] = 'boots', [15] = 'boots' },
+            },
             Fitted = {
                 [11] = { [0] = 0, [1] = 0, [2] = 2, [3] = 14, [4] = 14, [5] = 5, [6] = 14, [7] = 14, [8] = 8, [9] = 0, [10] = 14, [12] = 12, [13] = 11, [14] = 12 },
             },
@@ -54,6 +57,9 @@ return {
             Model = 'mp_f_freemode_01',
             Face = 21,
             Pose = { dict = 'move_f@generic', clip = 'idle' },
+            Mannequin = {
+                [6] = { [0] = 'none', [2] = 'boots', [5] = 'none', [6] = 'none', [7] = 'none', [9] = 'boots', [11] = 'boots', [13] = 'none', [14] = 'none', [15] = 'none' },
+            },
             Fitted = {
                 [11] = { [1] = 1, [3] = 3, [9] = 9, [100] = 15 },
             },
@@ -121,7 +127,7 @@ return {
         PedProps = {
             [0] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
             [1] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
-            [2] = { region = 'ears', keep = { 2 }, bare = true, mannequin = 'ear' },
+            [2] = { region = 'ears', keep = { 2 }, bare = true, mannequin = 'head' },
             [6] = { region = 'leftWrist', keep = { 3 }, crop = true, covers = 'torso', mannequin = 'leftWrist' },
             [7] = { region = 'rightWrist', keep = { 3 }, crop = true, covers = 'torso', mannequin = 'rightWrist' },
         },
@@ -145,21 +151,24 @@ return {
                 calf_r = 36864,
                 foot_l = 14201,
                 foot_r = 52301,
+                ankle_l = 14201,
+                ankle_r = 52301,
             },
             Sets = {
                 head = { 'head', 'torso' },
                 bust = { 'head', 'torso_slim' },
-                ear = { 'head' },
                 top = { 'head', 'torso_slim', 'upperarm_l_slim', 'upperarm_r_slim', 'forearm_l_slim', 'forearm_r_slim', 'hand_l', 'hand_r' },
                 legs = { 'pelvis_slim', 'thigh_l_slim', 'thigh_r_slim', 'calf_l_slim', 'calf_r_slim', 'foot_l', 'foot_r' },
-                feet = { 'calf_l', 'calf_r' },
+                feet = { 'calf_l', 'calf_r', 'ankle_l', 'ankle_r' },
+                boots = { 'calf_l_slim', 'calf_r_slim', 'ankle_l_slim', 'ankle_r_slim' },
+                none = {},
                 leftWrist = { 'forearm_l', 'hand_l' },
                 rightWrist = { 'forearm_r', 'hand_r' },
             },
             Covers = {
                 head = { { Lift = -0.27, Width = 0.9, Depth = 0.9, Height = 0.3 } },
-                ear = { { Lift = -0.21, Width = 0.9, Depth = 0.9, Height = 0.3 } },
                 feet = { { Bone = 'SKEL_L_Foot', Lift = 0.48, Width = 0.9, Depth = 0.9, Height = 0.6 } },
+                boots = { { Bone = 'SKEL_L_Foot', Lift = 0.48, Width = 0.9, Depth = 0.9, Height = 0.6 } },
             },
         },
 
