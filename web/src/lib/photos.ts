@@ -389,6 +389,19 @@ function dropUnchanged(mask: Mask, worn: Uint8ClampedArray, bare: Uint8ClampedAr
   }
 }
 
+const RIM = 3;
+
+function clearRim(mask: Mask) {
+  const { alpha, width, height } = mask;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (x < RIM || y < RIM || x >= width - RIM || y >= height - RIM) alpha[y * width + x] = 0;
+      else if (y >= RIM && y < height - RIM && x === RIM) x = width - RIM - 1;
+    }
+  }
+}
+
 function keepCarOnly(mask: Mask, box?: number[]) {
   const area = Array.isArray(box) && box.length === 4 ? box.map(Number) : [0, 0, 1, 1];
   const keep = keepCar(mask.grid, mask.gridW, mask.gridH, area);
@@ -927,6 +940,7 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   const blackData = pixels(image).data.data;
   const whiteData = pixels(white).data.data;
   const mask = buildMatte(blackData, whiteData, width, height, box, backdropByChange(blackData, whiteData, width, height));
+  clearRim(mask);
   if (shots.bare) dropUnchanged(mask, blackData, pixels(await load(shots.bare)).data.data);
   keepCarOnly(mask, box);
 
