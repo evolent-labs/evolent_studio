@@ -57,7 +57,6 @@
 .test .shut svg {
   width: 11px;
   height: 11px;
-  stroke-width: 1.75;
 }
 
 .test .info {
@@ -77,6 +76,14 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+}
+
+.opts.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.opts.one > .opt {
+  text-align: left;
 }
 
 .opts.two {
@@ -151,8 +158,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--border);
+  min-height: 36px;
 }
 
 .carrow>span,
@@ -162,7 +168,7 @@
 
 .seg {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 
 .seg button {
@@ -305,7 +311,7 @@
 .stylebar {
   position: relative;
   flex: 0 0 auto;
-  padding: 12px 12px 0;
+  padding: 12px 16px 0;
 }
 
 .stylepick {
@@ -352,7 +358,6 @@
 .chev svg {
   width: 12px;
   height: 12px;
-  stroke-width: 1.8;
 }
 
 .styles {
@@ -383,7 +388,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 12px;
+  padding: 10px 16px;
 }
 
 .lrow {
@@ -440,7 +445,6 @@
 .lic svg {
   width: 14px;
   height: 14px;
-  stroke-width: 1.75;
 }
 
 .lrow.sel .lic {
@@ -514,7 +518,6 @@
 .leye svg {
   width: 14px;
   height: 14px;
-  stroke-width: 1.75;
 }
 
 .ladd {
@@ -543,7 +546,6 @@
 .ladd svg {
   width: 12px;
   height: 12px;
-  stroke-width: 2;
 }
 
 .addrow {
@@ -558,13 +560,13 @@
 }
 
 .addbar {
-  padding: 0 10px 10px;
+  padding: 0 16px 12px;
   border-bottom: 1px solid var(--border);
 }
 
 .realnote {
   margin: 0;
-  padding: 4px 18px 12px;
+  padding: 4px 16px 12px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -573,7 +575,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 16px 18px;
+  padding: 20px 16px 28px;
 }
 
 .props.locked,
@@ -584,7 +586,7 @@
 
 .testerr {
   margin: 0;
-  padding: 8px 18px 0;
+  padding: 8px 16px 0;
   color: var(--error-text);
   font-size: 12px;
   line-height: 1.4;
@@ -674,7 +676,6 @@
 .thumb svg {
   width: 24px;
   height: 24px;
-  stroke-width: 1.4;
 }
 
 .thumb.checker {
@@ -698,7 +699,6 @@
 .thumb.place svg {
   width: 20px;
   height: 20px;
-  stroke-width: 1.6;
 }
 
 .tname {
@@ -714,67 +714,46 @@
 
 .shapes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
-.sbox {
-  display: grid;
-  place-items: center;
+.shape {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   height: 44px;
+  padding: 0 10px 0 6px;
 }
 
-.sbox i {
-  display: block;
-  border: 1.5px solid var(--dim);
-  border-radius: 3px;
+.shape .tname {
+  padding: 0;
+  text-align: left;
 }
 
-.shape.on .sbox i {
-  border-color: var(--ac);
-}
-
-.sbox i.fit {
+.shapeicon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 24px;
-  border-style: dashed;
+  width: 36px;
+  height: 28px;
+  flex: 0 0 36px;
   color: var(--dim);
 }
 
-.sbox i.fit svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.5;
+.shapeicon svg:first-child {
+  width: 36px;
+  height: 28px;
 }
 
-.sbox i.fit.square {
-  width: 26px;
-  height: 26px;
-  border-style: solid;
+.shapeicon svg + svg {
+  position: absolute;
+  width: 12px;
+  height: 12px;
 }
 
-.sbox i.dash {
-  border-style: dashed;
-}
-
-.shape.own {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 12px;
-}
-
-.shape.own .sbox {
-  flex: 0 0 auto;
-  height: auto;
-}
-
-.shape.own .tname {
-  padding: 0;
+.shape.on .shapeicon {
+  color: var(--ac);
 }
 
 .sizerow {
@@ -860,7 +839,6 @@
 .chain svg {
   width: 13px;
   height: 13px;
-  stroke-width: 1.75;
 }
 
 .cp {
@@ -1220,7 +1198,6 @@
 .thumb.worn svg {
   width: 38px;
   height: 38px;
-  stroke-width: 1.1;
 }
 
 .thumb.worn .body {
@@ -1237,13 +1214,34 @@
   fill: var(--acs);
 }
 
+.thumb.sky {
+  color: var(--muted);
+}
+
+.tile.on .thumb.sky {
+  color: var(--ac);
+}
+
+.savenote {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 10px 16px 0;
+  border-top: 1px solid var(--border);
+  background: var(--sidebar);
+  color: var(--dim);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.savenote + .foot {
+  border-top: 0;
+  padding-top: 8px;
+}
+
 .layerhead {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
 }
 
 .layerhead b {
@@ -1258,49 +1256,47 @@
   line-height: 1.3;
 }
 
-.props > .fadein > .layerhead + * {
-  margin-top: 0;
+.props .fadein > * {
+  margin: 0;
 }
 
-.pieceline {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 6px;
-}
-
-.pieceline .seg button {
-  min-height: 36px;
-  padding: 0 12px;
-}
-
-.carpick.numbered {
-  margin-top: 8px;
-}
-
-.opts.spots {
+.props .fadein > * + * {
   margin-top: 12px;
 }
 
-.thumb.sky {
-  color: var(--muted);
+.props .fadein > .plab {
+  margin-top: 24px;
 }
 
-.tile.on .thumb.sky {
-  color: var(--ac);
+.props .fadein > .plab + * {
+  margin-top: 10px;
 }
 
-.savenote {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 8px 18px;
-  border-top: 1px solid var(--border);
-  color: var(--dim);
-  font-size: 11.5px;
-  line-height: 1.4;
+.props .fadein > .quiet {
+  margin-top: 8px;
 }
 
-.savenote + .foot {
-  border-top: 0;
-  padding-top: 2px;
+.props .fadein > .layerhead + * {
+  margin-top: 20px;
+}
+
+.props .prows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.props .sliders {
+  gap: 16px;
+}
+
+.sliders .h {
+  align-items: center;
+  min-height: 18px;
+}
+
+.sliders .h > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }

@@ -239,7 +239,6 @@
   height: 52px;
   margin-bottom: 2px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
 }
 
 .skel .b1 {
@@ -378,7 +377,6 @@
 .cta svg {
   width: 15px;
   height: 15px;
-  stroke-width: 2;
 }
 
 .selcount {

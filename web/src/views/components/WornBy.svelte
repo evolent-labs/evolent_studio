@@ -1,7 +1,7 @@
 <script lang="ts">
   import { session, studio, MANNEQUIN_NOTES, WORN_BY } from '../../stores';
 
-  const SHIRT = 'M10 8.5 6.5 10.5l1.2 2.6L9 12.5v7h6v-7l1.3.6 1.2-2.6L14 8.5a2 2 0 0 1-4 0z';
+  const SHIRT = 'M9.6 7.5 5.5 9.8l1.5 3.1L8.8 12v8.5h6.4V12l1.8.9 1.5-3.1-4.1-2.3a2.4 2.4 0 0 1-4.8 0z';
 </script>
 
 <div class="tiles">
@@ -10,12 +10,12 @@
     <button type="button" class="tile" class:on={studio.settings.wornBy === wornBy} disabled={studio.locked || !!note} title={note || undefined}
       onclick={() => studio.change({ wornBy }, true)}>
       <span class="thumb worn">
-        <svg class="s" viewBox="0 0 24 24">
+        <svg class="s" viewBox="0 0 24 26">
           {#if wornBy === 'person'}
-            <circle class="body" cx="12" cy="4.6" r="2.4"></circle>
-            <path class="body" d="M7.6 13.4 7 17M16.4 13.4 17 17M10.4 19.5V23M13.6 19.5V23"></path>
+            <circle class="body" cx="12" cy="3.6" r="2.4"></circle>
+            <path class="body" d="M6.2 13.6 5.4 18M17.8 13.6l.8 4.4M10.3 20.5v4M13.7 20.5v4"></path>
           {:else if wornBy === 'mannequin'}
-            <path class="body" d="M10.8 8.4V6.2h2.4v2.2M12 19.5v3M9 22.5h6"></path>
+            <path class="body" d="M10.6 7.2V4.6h2.8v2.6M12 20.5v3.4M8.6 23.9h6.8"></path>
           {/if}
           <path class="piece" d={SHIRT}></path>
         </svg>

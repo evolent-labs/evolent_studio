@@ -1,83 +1,63 @@
+<script lang="ts" module>
+  const path = (...lines: string[]) => lines.map((line) => `<path d="${line}"></path>`).join('');
+  const circle = (cx: number, cy: number, r: number) => `<circle cx="${cx}" cy="${cy}" r="${r}"></circle>`;
+  const rect = (x: number, y: number, w: number, h: number, rx: number) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"></rect>`;
+
+  const RAYS = 'M12 2.8V5M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5';
+
+  const ICONS: Record<string, string> = {
+    car: path(
+      'M3 16v-3.2l2-4.6A2 2 0 0 1 6.8 7h10.4a2 2 0 0 1 1.8 1.2l2 4.6V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+      'M3.4 12.5h17.2M6.5 17v1.5M17.5 17v1.5M6.6 14.7h1M16.4 14.7h1',
+    ),
+    box: path('M12 3.5 20 7.5v9l-8 4-8-4v-9z', 'M4 7.5l8 4 8-4M12 11.5v9'),
+    shirt: path('M9 4 4 6.8l1.8 3.8L8 9.6V20h8V9.6l2.2 1L20 6.8 15 4a3 3 0 0 1-6 0z'),
+    camera: path('M4 8.5h3l1.5-2.5h7L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z') + circle(12, 13.5, 3.2),
+    pin: path('M12 21s6.5-5.8 6.5-10.8a6.5 6.5 0 0 0-13 0C5.5 15.2 12 21 12 21z') + circle(12, 10, 2.3),
+    grid: rect(4, 4, 6.5, 6.5, 1.5) + rect(13.5, 4, 6.5, 6.5, 1.5) + rect(4, 13.5, 6.5, 6.5, 1.5) + rect(13.5, 13.5, 6.5, 6.5, 1.5),
+    list: path('M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01'),
+    close: path('M6 6l12 12M18 6 6 18'),
+    check: path('M5 12.5l4.5 4.5L19 7'),
+    search: circle(10.5, 10.5, 6) + path('M15 15l5 5'),
+    plus: path('M12 5v14M5 12h14'),
+    minus: path('M5 12h14'),
+    warn: path('M12 4 21 19.5H3z', 'M12 10v4.5M12 17.2v.01'),
+    pause: path('M9 6v12M15 6v12'),
+    play: path('M8 5.5v13l10.5-6.5z'),
+    stop: rect(6, 6, 12, 12, 2),
+    lock: rect(5, 10.5, 14, 9.5, 1.5) + path('M8 10.5V8a4 4 0 0 1 8 0v2.5'),
+    mouse: rect(7.5, 3.5, 9, 17, 4.5) + path('M12 7.5v3'),
+    back: path('M15 5l-7 7 7 7'),
+    retake: path('M20 12a8 8 0 1 1-2.6-5.9', 'M20 4.5v4h-4'),
+    bulb: path('M9 18h6M10 21h4', 'M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.3 1.5 1.3 2.7h4.6c0-1.2.5-2.1 1.3-2.7A6 6 0 0 0 12 3z'),
+    text: path('M5 7V5h14v2M12 5v14M9 19h6'),
+    floor: `<ellipse cx="12" cy="16.5" rx="8" ry="2.8"></ellipse>` + path('M7.5 13.5V8h9v5.5'),
+    image: rect(3.5, 4.5, 17, 15, 2) + path('M3.5 16l5-5 4.5 4.5 2.5-2.5 5 5') + circle(15.5, 9, 1.5),
+    picture: rect(4, 4, 16, 16, 2) + path('M4 15.5l4-4 3.5 3.5 2.5-2.5 6 6') + circle(9, 9, 1.5),
+    eye: path('M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z') + circle(12, 12, 3),
+    eyeoff: path(
+      'M4 4l16 16',
+      'M9.9 6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.8 3.6M16.2 17.3A8.8 8.8 0 0 1 12 18.5C6 18.5 2.5 12 2.5 12a16.5 16.5 0 0 1 4.1-4.7',
+    ),
+    undo: path('M8 6 4 10l4 4', 'M4 10h10.5a5 5 0 0 1 0 10H11'),
+    redo: path('M16 6l4 4-4 4', 'M20 10H9.5a5 5 0 0 0 0 10H13'),
+    copy: rect(8.5, 8.5, 12, 12, 1.5) + path('M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5'),
+    frame: path('M7 3v14h14M3 7h14v14'),
+    layers: path('M12 3.5 21 8l-9 4.5L3 8z', 'M3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5'),
+    gear: circle(12, 12, 2) + circle(12, 12, 5.8) + path('M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4M5.5 5.5l2.4 2.4M16.1 16.1l2.4 2.4M5.5 18.5l2.4-2.4M16.1 7.9l2.4-2.4'),
+    link: path('M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
+    upload: path('M12 15.5v-11M7.5 8.5l4.5-4 4.5 4', 'M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3'),
+    trash: path('M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2', 'M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12'),
+    sun: circle(12, 12, 4) + path(RAYS),
+    soft: circle(12, 12, 4) + `<circle class="dashed" cx="12" cy="12" r="8.2"></circle>`,
+    cloudy: path('M7 18.5h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6-1A4.5 4.5 0 0 0 7 18.5z'),
+  };
+  const SOLID = new Set(['play', 'stop']);
+</script>
+
 <script lang="ts">
   let { name }: { name: string } = $props();
 </script>
 
-{#if name === 'car'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M2 10.5V8.5l1.3-3.2A1.5 1.5 0 0 1 4.7 4.3h6.6a1.5 1.5 0 0 1 1.4 1l1.3 3.2v2z"></path><path d="M2 10.5v1.8M14 10.5v1.8M2 8.5h12"></path><circle cx="4.8" cy="10.2" r=".4"></circle><circle cx="11.2" cy="10.2" r=".4"></circle></svg>
-{:else if name === 'box'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M8 2.5 13.5 5v6L8 13.5 2.5 11V5z"></path><path d="M2.5 5 8 7.5 13.5 5M8 7.5v6"></path></svg>
-{:else if name === 'shirt'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M6 2.5 2.5 4.5l1.2 2.6L5 6.5v7h6v-7l1.3.6 1.2-2.6L10 2.5a2 2 0 0 1-4 0z"></path></svg>
-{:else if name === 'camera'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M2.5 5.5h2l1-1.5h5l1 1.5h2v7h-11z"></path><circle cx="8" cy="8.8" r="2.2"></circle></svg>
-{:else if name === 'pin'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M8 14s4.5-4.1 4.5-7.6a4.5 4.5 0 0 0-9 0C3.5 9.9 8 14 8 14z"></path><circle cx="8" cy="6.4" r="1.6"></circle></svg>
-{:else if name === 'grid'}
-  <svg class="s" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"></rect><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"></rect><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"></rect><rect x="9" y="9" width="4.5" height="4.5" rx="1"></rect></svg>
-{:else if name === 'list'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.1M2.5 8h.1M2.5 12h.1"></path></svg>
-{:else if name === 'close'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
-{:else if name === 'check'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>
-{:else if name === 'search'}
-  <svg class="s" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
-{:else if name === 'plus'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"></path></svg>
-{:else if name === 'warn'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"></path><path d="M8 6.5v3M8 11.3v.1"></path></svg>
-{:else if name === 'pause'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"></path></svg>
-{:else if name === 'play'}
-  <svg viewBox="0 0 16 16" style="fill:currentColor"><path d="M5 3.5v9l7-4.5z"></path></svg>
-{:else if name === 'stop'}
-  <svg viewBox="0 0 16 16" style="fill:currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"></rect></svg>
-{:else if name === 'lock'}
-  <svg class="s" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path></svg>
-{:else if name === 'mouse'}
-  <svg class="s" viewBox="0 0 16 16"><rect x="5" y="2.5" width="6" height="11" rx="3"></rect><path d="M8 5v2"></path></svg>
-{:else if name === 'back'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"></path></svg>
-{:else if name === 'retake'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5"></path></svg>
-{:else if name === 'bulb'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M6 12h4M6.5 14h3M8 2a4 4 0 0 0-2.4 7.2c.5.4.9 1 .9 1.8h3c0-.8.4-1.4.9-1.8A4 4 0 0 0 8 2z"></path></svg>
-{:else if name === 'text'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M3.5 4.5V3h9v1.5M8 3v10M6 13h4"></path></svg>
-{:else if name === 'floor'}
-  <svg class="s" viewBox="0 0 16 16"><ellipse cx="8" cy="11" rx="5.5" ry="1.8"></ellipse><path d="M5 9V5.5h6V9"></path></svg>
-{:else if name === 'image'}
-  <svg class="s" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.2"></rect><path d="M2.5 11l3.5-3.5 3 3 1.5-1.5 3 3"></path><circle cx="10.5" cy="6" r="1"></circle></svg>
-{:else if name === 'eye'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle></svg>
-{:else if name === 'eyeoff'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M2.5 2.5l11 11M6.6 4A6.6 6.6 0 0 1 8 3.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.9 2.4M10.8 11.6A6 6 0 0 1 8 12.5C4 12.5 1.5 8 1.5 8a11.3 11.3 0 0 1 2.8-3.2"></path></svg>
-{:else if name === 'undo'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M5 4 2.5 6.5 5 9"></path><path d="M2.5 6.5h7a3.5 3.5 0 0 1 0 7H7"></path></svg>
-{:else if name === 'redo'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M11 4l2.5 2.5L11 9"></path><path d="M13.5 6.5h-7a3.5 3.5 0 0 0 0 7H9"></path></svg>
-{:else if name === 'copy'}
-  <svg class="s" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1"></rect><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"></path></svg>
-{:else if name === 'minus'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M3 8h10"></path></svg>
-{:else if name === 'frame'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M4.5 2v10.5H14M2 4.5h10.5V14"></path></svg>
-{:else if name === 'picture'}
-  <svg class="s" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2"></rect><path d="M5.5 10.5 8 8l2.5 2.5"></path><circle cx="6" cy="6" r=".9"></circle></svg>
-{:else if name === 'layers'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M8 2.5 14 5.5 8 8.5 2 5.5z"></path><path d="M2 8.5l6 3 6-3M2 11.5l6 3 6-3"></path></svg>
-{:else if name === 'gear'}
-  <svg class="s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"></circle><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"></path></svg>
-{:else if name === 'link'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9"></path><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9"></path></svg>
-{:else if name === 'upload'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M8 10.5V3M5 5.8 8 2.8l3 3M3 10.5v2.5h10v-2.5"></path></svg>
-{:else if name === 'sun'}
-  <svg class="s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"></circle><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"></path></svg>
-{:else if name === 'soft'}
-  <svg class="s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"></circle><circle cx="8" cy="8" r="5.6" stroke-dasharray="1.2 2.2"></circle></svg>
-{:else if name === 'cloudy'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M4.6 12.5h6.6a2.6 2.6 0 0 0 .3-5.2 3.6 3.6 0 0 0-6.9-.6 2.9 2.9 0 0 0 0 5.8z"></path></svg>
-{:else if name === 'trash'}
-  <svg class="s" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"></path></svg>
-{/if}
+<svg class={SOLID.has(name) ? 'solid' : 's'} viewBox="0 0 24 24">{@html ICONS[name] || ''}</svg>

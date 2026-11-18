@@ -87,7 +87,6 @@
 .strip .dismiss svg {
   width: 12px;
   height: 12px;
-  stroke-width: 1.75;
 }
 
 .empty {
@@ -112,7 +111,6 @@
 .empty .icon svg {
   width: 20px;
   height: 20px;
-  stroke-width: 1.5;
 }
 
 .empty b {
@@ -224,8 +222,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 52px;
-  border-bottom: 1px solid var(--border);
+  min-height: 48px;
 }
 
 .next .n {
@@ -304,8 +301,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 52px;
-  border-bottom: 1px solid var(--border);
+  min-height: 48px;
 }
 
 .frow .t span {

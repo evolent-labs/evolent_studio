@@ -178,8 +178,12 @@
             <span class="mid">
               <b>{clothes.category.label} {piece.drawable}</b>
               <span class="under">
-                <span class="code">{piece.name}</span>
-                <span class="sub" class:red={!!error}>{error || textures(piece)}</span>
+                {#if error}
+                  <span class="sub red" title={error}>{error}</span>
+                {:else}
+                  <span class="code">{piece.name}</span>
+                  <span class="sub">{textures(piece)}</span>
+                {/if}
               </span>
             </span>
             <span class="tag {status}">{LABEL[status]}</span>

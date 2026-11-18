@@ -127,8 +127,12 @@
             <span class="mid">
               <b>{vehicle.name}</b>
               <span class="under">
-                <span class="code">{vehicle.id}</span>
-                <span class="sub" class:red={status === 'failed' && !!vehicle.error}>{status === 'failed' && vehicle.error ? vehicle.error : owners(vehicle.owned)}</span>
+                {#if status === 'failed' && vehicle.error}
+                  <span class="sub red" title={vehicle.error}>{vehicle.error}</span>
+                {:else}
+                  <span class="code">{vehicle.id}</span>
+                  <span class="sub">{owners(vehicle.owned)}</span>
+                {/if}
               </span>
             </span>
             <span class="tag {status}">{LABEL[status]}</span>

@@ -173,15 +173,13 @@
   {/if}
 {:else if studio.kind === 'clothing' && piece}
   <span class="plab">Piece</span>
-  <div class="pieceline">
-    <div class="seg">
+  <div class="seg wide">
       {#each GENDERS as [gender, label] (gender)}
         <button type="button" class:on={piece.gender === gender} onclick={() => pickGender(gender)}>{label}</button>
       {/each}
-    </div>
-    <Dropdown label="Category" value={clothes.category} options={CATEGORIES.map((category) => ({ value: category, label: category.label }))} onchange={pickCategory} />
   </div>
-  <div class="carpick numbered">
+  <Dropdown label="Category" value={clothes.category} options={CATEGORIES.map((category) => ({ value: category, label: category.label }))} onchange={pickCategory} />
+  <div class="carpick">
     <button type="button" class="sq" aria-label="Drawable before" onclick={() => stepDrawable(-1)}><Icon name="back" /></button>
     <input type="number" min="0" max={Math.max(0, clothes.drawables - 1)} aria-label="Drawable" value={piece.drawable} onchange={typeDrawable} />
     <button type="button" class="sq fwd" aria-label="Drawable after" onclick={() => stepDrawable(1)}><Icon name="back" /></button>

@@ -94,7 +94,7 @@
   {/if}
 {:else}
   <span class="plab">Where</span>
-  <div class="opts two">
+  <div class="opts one">
     <button type="button" class="opt" class:on={isOn('here')} onclick={() => library.pickPlace('here')}>Where you stood</button>
     {#each library.garages as garage (garage.id)}
       <button type="button" class="opt" class:on={isOn('garage', garage.id)} onclick={() => library.pickPlace('garage', garage.id)}>{garage.name}</button>
@@ -124,7 +124,7 @@
     <Range label="Blur behind the {studio.word}" value={settings.blur} base={DEFAULTS.blur} min={0} max={100} text={settings.blur ? `${settings.blur}%` : 'Off'} onchange={(blur) => studio.change({ blur }, true)} />
   </div>
   <span class="plab">Colour filter</span>
-  <div class="opts three">
+  <div class="opts two">
     {#each FILTERS as filter (filter.value)}
       <button type="button" class="opt" class:on={settings.filter === filter.value} onclick={() => studio.change({ filter: filter.value }, true)}>{filter.label}</button>
     {/each}

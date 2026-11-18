@@ -327,6 +327,23 @@ body {
   stroke-linejoin: round;
 }
 
+.vp svg.s * {
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.vp svg.s .dashed {
+  stroke-dasharray: 3 3;
+}
+
+.vp svg.solid {
+  fill: currentColor;
+}
+
+.vp .box svg.s * {
+  stroke-width: 2px;
+}
+
 .mono,
 .num {
   font-family: var(--mono);

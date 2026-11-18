@@ -46,7 +46,6 @@
 .hints .mouse svg {
   width: 14px;
   height: 14px;
-  stroke-width: 1.6;
 }
 
 .hints .hint {
@@ -80,7 +79,6 @@
 .dialog .icon svg {
   width: 20px;
   height: 20px;
-  stroke-width: 1.6;
 }
 
 .dialog h2 {
@@ -165,7 +163,6 @@
 .shootcard .lens svg {
   width: 17px;
   height: 17px;
-  stroke-width: 1.75;
 }
 
 .shoottxt {

@@ -3,6 +3,7 @@
   import { shot, studio, uploads, DEFAULTS } from '../../stores';
   import Icon from '../components/Icon.svelte';
   import Range from '../components/Range.svelte';
+  import ShapeIcon from './ShapeIcon.svelte';
   import { hugs, shapeName } from '../../lib/look';
   import { CAR_SPOTS, ICON_SIZES, OWN_SIDES, SHAPES, SIZES, capital, signed, type Side } from './options';
 
@@ -92,18 +93,16 @@
 <div class="shapes">
   {#each SHAPES as shape (shape.value)}
     <button type="button" class="shape" class:on={settings.frame === shape.value} disabled={real} onclick={() => studio.setFrame(shape.value)}>
-      <span class="sbox">
-        {#if shape.w}<i style="width:{shape.w >= shape.h ? 30 : (30 * shape.w) / shape.h}px;height:{shape.w >= shape.h ? (30 * shape.h) / shape.w : 30}px"></i>{:else}<i class="fit"><Icon name={studio.icon} /></i>{/if}
-      </span>
+      {#if shape.w}<ShapeIcon w={shape.w} h={shape.h} />{:else}<ShapeIcon w={3} h={2} dashed subject={studio.icon} />{/if}
       <span class="tname">{shapeName(shape.value, word)}</span>
     </button>
   {/each}
-  <button type="button" class="shape own" class:on={settings.frame === 'custom'} disabled={real} onclick={() => studio.setFrame('custom')}>
-    <span class="sbox"><i class="dash" style="width:30px;height:{Math.max(8, Math.min(30, (30 * settings.frameH) / settings.frameW))}px"></i></span>
+  <button type="button" class="shape" class:on={settings.frame === 'custom'} disabled={real} onclick={() => studio.setFrame('custom')}>
+    <ShapeIcon w={settings.frameW} h={settings.frameH} dashed />
     <span class="tname">Your own size</span>
   </button>
-  <button type="button" class="shape own" class:on={settings.frame === 'icon'} disabled={real} onclick={makeIcon}>
-    <span class="sbox"><i class="fit square"><Icon name={studio.icon} /></i></span>
+  <button type="button" class="shape" class:on={settings.frame === 'icon'} disabled={real} onclick={makeIcon}>
+    <ShapeIcon w={1} h={1} subject={studio.icon} />
     <span class="tname">Icon</span>
   </button>
 </div>
@@ -134,7 +133,7 @@
     <Range label="{capital(word)} size" value={settings.carSize} base={DEFAULTS.carSize} min={40} max={snug ? 100 : 150} text="{settings.carSize}%" onchange={(carSize) => studio.change({ carSize }, true)} />
   </div>
   {#if !snug}
-    <div class="opts three spots">
+    <div class="opts three">
       {#each CAR_SPOTS as spot (spot.value)}
         <button type="button" class="opt" class:on={settings.carY === spot.value && !settings.carDY} onclick={() => studio.change({ carY: spot.value, carDY: 0 }, true)}>{spot.label}</button>
       {/each}
