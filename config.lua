@@ -33,6 +33,9 @@ return {
             Model = 'mp_m_freemode_01',
             Face = 0,
             Pose = { dict = 'move_m@generic', clip = 'idle' },
+            Fitted = {
+                [11] = { [0] = 0, [1] = 0, [5] = 5, [9] = 0 },
+            },
             Base = {
                 [1] = 0,
                 [2] = 0,
