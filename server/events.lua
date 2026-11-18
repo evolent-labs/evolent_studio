@@ -82,6 +82,42 @@ net.onAdmin('studio', function(_, settings)
 end)
 
 local playersHoldingWeather = {}
+local worldsBefore = {}
+
+local OWN_WORLD_BASE = 47000
+
+---Moves the player into a world of their own while the studio is open, where the game makes no peds or traffic.
+local function enterOwnWorld(playerId)
+    if config.OwnWorld ~= true or worldsBefore[playerId] then
+        return
+    end
+
+    local ped = GetPlayerPed(playerId)
+
+    if ped == 0 or GetVehiclePedIsIn(ped, false) ~= 0 then
+        return
+    end
+
+    local world = OWN_WORLD_BASE + playerId
+
+    worldsBefore[playerId] = GetPlayerRoutingBucket(playerId)
+    SetRoutingBucketPopulationEnabled(world, false)
+    SetPlayerRoutingBucket(playerId, world)
+end
+
+local function leaveOwnWorld(playerId)
+    local before = worldsBefore[playerId]
+
+    if not before then
+        return
+    end
+
+    worldsBefore[playerId] = nil
+
+    if GetPlayerName(playerId) then
+        SetPlayerRoutingBucket(playerId, before)
+    end
+end
 
 local function releaseWeatherHold(playerId)
     if not playersHoldingWeather[playerId] then
@@ -102,6 +138,7 @@ net.on('sync', function(hold, weather)
 
     if not hold then
         releaseWeatherHold(playerId)
+        leaveOwnWorld(playerId)
         return
     end
 
@@ -110,6 +147,7 @@ net.on('sync', function(hold, weather)
     end
 
     playersHoldingWeather[playerId] = true
+    enterOwnWorld(playerId)
 
     local state = Player(playerId).state
     local isWeatherName = type(weather) == 'string' and #weather <= 16 and weather:match('^%u+$')
@@ -580,6 +618,7 @@ end)
 
 AddEventHandler('playerDropped', function()
     playersHoldingWeather[source] = nil
+    worldsBefore[source] = nil
     limits.forget(source)
 end)
 
@@ -590,5 +629,9 @@ AddEventHandler('onResourceStop', function(name)
 
     for playerId in pairs(playersHoldingWeather) do
         releaseWeatherHold(playerId)
+    end
+
+    for playerId in pairs(worldsBefore) do
+        leaveOwnWorld(playerId)
     end
 end)

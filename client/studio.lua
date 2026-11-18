@@ -15,7 +15,9 @@ local util = require 'shared.util'
 
 local BACKDROP_HALF_SIZE = 80.0
 local CLEAR_RADIUS = 80.0
-local HIDDEN_REFRESH_MS = 250
+local HIDDEN_REFRESH_MS = 100
+local NO_POPULATION = 0
+local USUAL_POPULATION = 3
 local WORLD_REFRESH_MS = 1000
 local CAMERA_SMOOTHING = 14.0
 local PLACE_LOAD_TIMEOUT_MS = 5000
@@ -71,6 +73,7 @@ local function newSession(data, ped)
             covers = nil,
             piece = nil,
             isCutFromBare = false,
+            isSunless = false,
             spawnCount = 0,
             isAircraft = false,
             pose = nil,
@@ -143,6 +146,8 @@ local function drawBackdrop(centre, colour)
     end
 end
 
+---Keeps every ped and vehicle that is not the subject out of the picture: nothing new is made around the place, and
+---what is there is not drawn. While a photo is taken the place is searched every frame.
 local function clearLocation(session, centre)
     local scene = session.scene
 
@@ -152,7 +157,7 @@ local function clearLocation(session, centre)
     SetPedDensityMultiplierThisFrame(0.0)
     SetScenarioPedDensityMultiplierThisFrame(0.0, 0.0)
 
-    if GetGameTimer() > scene.hiddenAt then
+    if session.isShooting or GetGameTimer() > scene.hiddenAt then
         scene.hiddenAt = GetGameTimer() + HIDDEN_REFRESH_MS
 
         local nearby = {}
@@ -169,7 +174,7 @@ local function clearLocation(session, centre)
     end
 
     for _, entity in ipairs(scene.hiddenEntities) do
-        if DoesEntityExist(entity) then
+        if entity ~= session.car.entity and DoesEntityExist(entity) then
             SetEntityLocallyInvisible(entity)
         end
     end
@@ -275,6 +280,8 @@ local function runFrameLoop(session)
             clearLocation(session, at)
             RequestCollisionAtCoord(at.x, at.y, at.z)
         else
+            clearLocation(session, session.scene.studioCentre)
+
             local backdrop = session.scene.backdrop or (session.scene.isKeyed and 'green' or 'dark')
             drawBackdrop(session.scene.studioCentre, BACKDROP_COLOURS[backdrop])
             outfit.coverHead(session, BACKDROP_COLOURS[backdrop])
@@ -301,7 +308,7 @@ local function runFrameLoop(session)
 
             session.camera.skipSmoothing = false
             camera.glide(session, smoothing)
-            car.glide(session, smoothing)
+            car.glide(session, session.drag and 1.0 or smoothing)
 
             if car.isVehicle(session) then
                 SetVehicleSteeringAngle(vehicle, session.camera.view.steer + 0.0)
@@ -368,6 +375,8 @@ net.on('open', function(data)
         session.scene.ownCar = ownCar
     end
 
+    SetPedPopulationBudget(NO_POPULATION)
+    SetVehiclePopulationBudget(NO_POPULATION)
     look.rememberWeather(session)
     look.clearFilters()
     look.holdWorldSync(true)
@@ -424,6 +433,9 @@ local function close(isResourceStopping)
 
     car.remove(session)
     mannequin.clearPaint()
+    nui.holdStill(false)
+    SetPedPopulationBudget(USUAL_POPULATION)
+    SetVehiclePopulationBudget(USUAL_POPULATION)
     camera.destroy(session)
     ClearFocus()
     unpinInterior(session)
