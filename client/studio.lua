@@ -67,7 +67,7 @@ local function newSession(data, ped)
             turn = 0.0,
             hidesHead = false,
             crop = false,
-            cutsNeck = false,
+            covers = nil,
             piece = nil,
             isCutFromBare = false,
             spawnCount = 0,

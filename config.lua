@@ -83,7 +83,7 @@ return {
                     'SKEL_Pelvis',
                 },
                 pad = 0.12,
-                below = 0.1,
+                below = 0.5,
             },
             back = {
                 bones = { 'SKEL_Neck_1', 'SKEL_L_Clavicle', 'SKEL_R_Clavicle', 'SKEL_Pelvis' },
@@ -95,15 +95,16 @@ return {
                 pad = 0.1,
                 above = 0.08,
             },
-            feet = { bones = { 'SKEL_L_Foot', 'SKEL_R_Foot', 'SKEL_L_Toe0', 'SKEL_R_Toe0' }, pad = 0.08, above = 0.06 },
-            leftWrist = { bones = { 'SKEL_L_Hand' }, pad = 0.11 },
-            rightWrist = { bones = { 'SKEL_R_Hand' }, pad = 0.11, turn = -70 },
+            feet = { bones = { 'SKEL_L_Foot', 'SKEL_R_Foot', 'SKEL_L_Toe0', 'SKEL_R_Toe0' }, pad = 0.08, above = 0.16 },
+            ears = { bones = { 'SKEL_Head' }, shift = { 0.075, 0.0, 0.02 }, pad = 0.06, turn = -110 },
+            leftWrist = { bones = { 'SKEL_L_Hand' }, pad = 0.11, above = -0.05, below = 0.1 },
+            rightWrist = { bones = { 'SKEL_R_Hand' }, pad = 0.11, above = -0.05, below = 0.1, turn = -60 },
         },
 
         Components = {
             [1] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
             [2] = { region = 'head', keep = {}, bare = true, mannequin = 'head' },
-            [3] = { region = 'chest', keep = {}, hideHead = true },
+            [3] = { region = 'chest', keep = {}, hideHead = true, mannequin = 'bust' },
             [4] = { region = 'legs', keep = { 6 }, hideHead = true, mannequin = 'legs' },
             [5] = { region = 'back', keep = { 3 }, hideHead = true },
             [6] = { region = 'feet', keep = {}, hideHead = true, mannequin = 'feet' },
@@ -117,18 +118,14 @@ return {
         PedProps = {
             [0] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
             [1] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
-            [2] = { region = 'head', keep = { 2 }, bare = true, mannequin = 'head' },
-            [6] = { region = 'leftWrist', pose = 'wrist', keep = { 3 }, crop = true, mannequin = 'leftWrist' },
-            [7] = { region = 'rightWrist', pose = 'wrist', keep = { 3 }, crop = true, mannequin = 'rightWrist' },
+            [2] = { region = 'ears', keep = { 2 }, bare = true, mannequin = 'ear' },
+            [6] = { region = 'leftWrist', keep = { 3 }, crop = true, covers = 'torso', mannequin = 'leftWrist' },
+            [7] = { region = 'rightWrist', keep = { 3 }, crop = true, covers = 'torso', mannequin = 'rightWrist' },
         },
 
         Mannequin = {
             Models = { male = 'evsm_m_%s', female = 'evsm_f_%s' },
             Texture = { dict = 'evsm_mannequin', name = 'evsm_body_diff' },
-            NeckCut = {
-                { Lift = -0.222, Width = 0.7, Depth = 0.7, Height = 0.3 },
-                { Lift = -0.18, Forward = -0.115, Width = 0.7, Depth = 0.25, Height = 0.3 },
-            },
             Bones = {
                 head = 31086,
                 torso = 24818,
@@ -147,17 +144,28 @@ return {
                 foot_r = 52301,
             },
             Sets = {
-                head = { 'head' },
+                head = { 'head', 'torso' },
+                bust = { 'head', 'torso_slim' },
+                ear = { 'head' },
                 top = { 'head', 'torso_slim', 'upperarm_l_slim', 'upperarm_r_slim', 'forearm_l_slim', 'forearm_r_slim', 'hand_l', 'hand_r' },
                 legs = { 'pelvis_slim', 'thigh_l_slim', 'thigh_r_slim', 'calf_l_slim', 'calf_r_slim', 'foot_l', 'foot_r' },
                 feet = { 'calf_l', 'calf_r' },
                 leftWrist = { 'forearm_l', 'hand_l' },
                 rightWrist = { 'forearm_r', 'hand_r' },
             },
+            Covers = {
+                head = { { Lift = -0.27, Width = 0.9, Depth = 0.9, Height = 0.3 } },
+                ear = { { Lift = -0.21, Width = 0.9, Depth = 0.9, Height = 0.3 } },
+                feet = { { Bone = 'SKEL_L_Foot', Lift = 0.48, Width = 0.9, Depth = 0.9, Height = 0.6 } },
+            },
         },
 
         Poses = {
             wrist = { dict = 'anim@heists@ornate_bank@grab_cash', clip = 'grab', flag = 49, phase = 0.5 },
+        },
+
+        Covers = {
+            torso = { { Bone = 'SKEL_Spine3', Lift = -0.1, Width = 0.44, Depth = 0.34, Height = 0.8 } },
         },
 
         HeadCover = {

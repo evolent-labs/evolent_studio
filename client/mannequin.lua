@@ -61,11 +61,11 @@ function mannequin.hasHead(parts)
     return hasPart(parts, 'head')
 end
 
----True when the head stands alone, so the neck of the person under it has to be cut off below the part.
----@param parts string[]
----@return boolean
-function mannequin.endsAtNeck(parts)
-    return hasPart(parts, 'head') and not hasPart(parts, 'torso')
+---The covers in the backdrop colour that end the parts of a category cleanly, such as the bust under a head.
+---@param category table
+---@return table[]?
+function mannequin.coversOf(category)
+    return config.Clothes.Mannequin.Covers[category.mannequin or 'top']
 end
 
 local function boneOf(part)

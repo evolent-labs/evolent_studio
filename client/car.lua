@@ -586,7 +586,7 @@ function car.spawn(session, model)
     carState.turn = 0.0
     carState.hidesHead = false
     carState.crop = false
-    carState.cutsNeck = false
+    carState.covers = nil
     carState.piece = nil
     carState.isCutFromBare = false
     carState.pose = nil
@@ -633,7 +633,7 @@ end
 ---@field turn? number
 ---@field hidesHead? boolean
 ---@field crop? boolean
----@field cutsNeck? boolean
+---@field covers? table[]
 ---@field piece? ClothingPiece
 ---@field isCutFromBare? boolean
 ---@field attached? integer[]
@@ -664,7 +664,7 @@ function car.swap(session, entity, subject)
     carState.turn = subject.turn or 0.0
     carState.hidesHead = subject.hidesHead == true
     carState.crop = subject.crop == true
-    carState.cutsNeck = subject.cutsNeck == true
+    carState.covers = subject.covers
     carState.piece = subject.piece
     carState.isCutFromBare = subject.isCutFromBare == true
     carState.pose = nil

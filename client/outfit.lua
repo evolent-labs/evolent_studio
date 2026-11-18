@@ -331,6 +331,16 @@ local function dress(ped, look, category, piece, wornBy)
     return category.hideHead == true
 end
 
+local function coversOf(category, wornBy)
+    if wornBy == 'mannequin' then
+        return mannequin.coversOf(category)
+    end
+
+    if wornBy == 'person' then
+        return config.Clothes.Covers[category.covers]
+    end
+end
+
 local function holdPose(ped, pose)
     if type(pose) ~= 'table' or type(pose.dict) ~= 'string' or type(pose.clip) ~= 'string' then
         return
@@ -394,7 +404,10 @@ local function regionBox(ped, region)
     local below = pad + (tonumber(region.below) or 0.0)
     local above = pad + (tonumber(region.above) or 0.0)
 
-    return low - vector3(pad, pad, below), high + vector3(pad, pad, above)
+    local shift = region.shift or {}
+    local moved = vector3(tonumber(shift[1]) or 0.0, tonumber(shift[2]) or 0.0, tonumber(shift[3]) or 0.0)
+
+    return low + moved - vector3(pad, pad, below), high + moved + vector3(pad, pad, above)
 end
 
 ---Swaps the studio subject for a person of the gender wearing the one piece of the name: in the base outfit, or with
@@ -495,7 +508,7 @@ function outfit.spawn(session, name)
         turn = tonumber(region.turn) or 0.0,
         hidesHead = coversHead,
         crop = category.crop == true and wornBy ~= 'item',
-        cutsNeck = wornBy == 'mannequin' and mannequin.endsAtNeck(mannequin.setOf(category)),
+        covers = coversOf(category, wornBy),
         piece = piece,
         attached = parts,
         isCutFromBare = category.bare == true and wornBy == 'item',
@@ -554,7 +567,8 @@ local function coverTriangles()
     return coverShape
 end
 
-local function drawCover(shape, at, heading, colour)
+local function drawCover(shape, ped, heading, colour)
+    local at = GetPedBoneCoords(ped, BONES[shape.Bone] or BONES.SKEL_Head, 0.0, 0.0, 0.0)
     local cos, sin = math.cos(heading), math.sin(heading)
     local forward = tonumber(shape.Forward) or 0.0
     local centre = vector3(at.x - sin * forward, at.y + cos * forward, at.z + shape.Lift)
@@ -577,24 +591,28 @@ local function drawCover(shape, at, heading, colour)
     end
 end
 
----Draws rounded covers in the backdrop colour over the head and the neck, so the cut out picture has no head.
+---Draws rounded covers in the backdrop colour: over the head and the neck, so the cut out picture has no head, and
+---where the parts of a mannequin end.
 ---@param session StudioSession
 ---@param colour integer[]
 function outfit.coverHead(session, colour)
     local carState = session.car
     local ped = carState.entity
 
-    if not ped or not DoesEntityExist(ped) or not carState.hidesHead and not carState.cutsNeck then
+    if not ped or not DoesEntityExist(ped) then
         return
     end
 
-    local at = GetPedBoneCoords(ped, BONES.SKEL_Head, 0.0, 0.0, 0.0)
     local heading = math.rad(GetEntityHeading(ped))
 
-    local shapes = carState.cutsNeck and config.Clothes.Mannequin.NeckCut or config.Clothes.HeadCover
+    if carState.hidesHead then
+        for _, shape in ipairs(config.Clothes.HeadCover) do
+            drawCover(shape, ped, heading, colour)
+        end
+    end
 
-    for _, shape in ipairs(shapes) do
-        drawCover(shape, at, heading, colour)
+    for _, shape in ipairs(carState.covers or {}) do
+        drawCover(shape, ped, heading, colour)
     end
 end
 
