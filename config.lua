@@ -55,7 +55,7 @@ return {
             Face = 21,
             Pose = { dict = 'move_f@generic', clip = 'idle' },
             Fitted = {
-                [11] = { [1] = 1, [3] = 3, [9] = 9 },
+                [11] = { [1] = 1, [3] = 3, [9] = 9, [100] = 15 },
             },
             Base = {
                 [1] = 0,

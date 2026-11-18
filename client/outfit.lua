@@ -257,18 +257,19 @@ local function partsWornWith(ped, look, piece)
 
     if arms then
         parts[ARMS] = arms
+        return parts
     end
 
     local hash = GetHashNameForComponent(ped, piece.slot, piece.drawable, piece.texture)
 
-    if not hash or hash == 0 then
+    if not hash or hash == 0 or piece.slot == ARMS then
         return parts
     end
 
     for index = 0, GetShopPedApparelForcedComponentCount(hash) - 1 do
         local _, drawable, slot = GetForcedComponent(hash, index)
 
-        if slot == ARMS and slot ~= piece.slot and drawable >= 0 and drawable < drawableCount(ped, slot, false) then
+        if slot == ARMS and drawable >= 0 and drawable < drawableCount(ped, slot, false) then
             parts[slot] = drawable
         end
     end
