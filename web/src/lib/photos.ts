@@ -2,6 +2,7 @@ import { listenForStill } from './still';
 import { nui } from './nui';
 import {
   boxRect,
+  subjectRect,
   correct,
   corrected,
   drawBackground,
@@ -413,6 +414,20 @@ function dropStrays(mask: Mask) {
 
   for (let i = 0; i < alpha.length; i++) {
     if (!solid[i]) alpha[i] = 0;
+  }
+}
+
+function keepInside(mask: Mask, rect: Rect) {
+  const { alpha, width, height } = mask;
+  const left = Math.floor(rect.x);
+  const right = Math.ceil(rect.x + rect.w);
+  const top = Math.floor(rect.y);
+  const bottom = Math.ceil(rect.y + rect.h);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (x < left || x >= right || y < top || y >= bottom) alpha[y * width + x] = 0;
+    }
   }
 }
 
@@ -871,7 +886,7 @@ async function cut(shots: Shots, maxWidth: number, model: string, box?: number[]
   dropStrays(mask);
 
   const seen = findCarBounds(mask);
-  const car = look?.frame === 'icon' ? seen : (boxRect(box, width, height) ?? seen);
+  const car = subjectRect(look, seen, boxRect(box, width, height));
   const layout = layoutFor(car, look, maxWidth);
   const crop = cropAround(union(car, seen), width, height);
   const cars = images.map((image) => cutOut(image, mask, crop, layout));
@@ -992,7 +1007,10 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   if (shots.form && shots.formWhite) ({ image, mask } = await onForm(mask, blackData, shots.form, shots.formWhite, box));
 
   const seen = findCarBounds(mask, 'subject');
-  const subject = look?.frame === 'icon' && !crop ? seen : (boxRect(box, width, height) ?? seen);
+  const boxed = boxRect(box, width, height);
+  if (crop && boxed) keepInside(mask, boxed);
+
+  const subject = subjectRect(look, crop ? findCarBounds(mask, 'subject') : seen, boxed, false);
   const layout = layoutFor(subject, look, maxWidth);
   const around = cropAround(union(subject, seen), width, height);
   const cutout = cutOut(image, mask, around, layout);

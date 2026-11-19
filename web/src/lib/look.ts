@@ -723,6 +723,13 @@ export const preview = {
   foot: null as number[][] | null,
 };
 
+export function subjectRect(look: Look | undefined, seen: Rect, boxed: Rect | null, crop?: boolean): Rect {
+  if (crop && boxed) return boxed;
+  if (!boxed || !look || look.frame === 'icon' || look.frame === 'fit') return seen;
+
+  return { x: seen.x, y: boxed.y, w: seen.w, h: boxed.h };
+}
+
 export function boxRect(box: number[] | undefined, w: number, h: number): Rect | null {
   if (!Array.isArray(box) || box.length !== 4) return null;
 
