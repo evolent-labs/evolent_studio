@@ -10,6 +10,7 @@
     drawShadow,
     drawTexts,
     boxRect,
+    subjectRect,
     edgeOf,
     frameFor,
     groundAt,
@@ -327,6 +328,18 @@
       }
       odd = 0;
       if (count) usual = fill;
+      if (preview.crop && preview.hasBox) {
+        const x0 = Math.floor(only[0] * MASK_W);
+        const x1 = Math.ceil(only[2] * MASK_W);
+        const y0 = Math.floor((1 - only[3]) * maskH);
+        const y1 = Math.ceil((1 - only[1]) * maskH);
+
+        for (let i = 0; i < n; i++) {
+          const x = i % MASK_W;
+          const y = (i / MASK_W) | 0;
+          if (x < x0 || x >= x1 || y < y0 || y >= y1) keep[i] = 0;
+        }
+      }
       for (let i = 0; i < n; i++) pixels[i] = grid[i] && keep[i] ? 255 : 0;
       widen(keep);
       gl!.activeTexture(gl!.TEXTURE0 + UNITS.keep);
@@ -477,7 +490,7 @@
 
       if (found && found !== 'skip') {
         looked = true;
-        car = ((studio.settings.frame !== 'icon' || preview.crop) && preview.hasBox && boxRect(preview.only, w, h)) || found;
+        car = subjectRect(look, found, preview.hasBox ? boxRect(preview.only, w, h) : null, preview.crop);
       }
 
       if (car) {
