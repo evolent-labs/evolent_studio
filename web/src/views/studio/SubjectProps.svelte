@@ -26,6 +26,7 @@
   import ColourPicker from '../components/ColourPicker.svelte';
   import Dropdown from '../components/Dropdown.svelte';
   import WornBy from '../components/WornBy.svelte';
+  import Expressions from './Expressions.svelte';
   import MannequinForms from './MannequinForms.svelte';
 
   const KINDS: SubjectKind[] = ['vehicle', 'prop', 'clothing'];
@@ -195,6 +196,10 @@
   <span class="plab">Worn by<em class="scope">All clothes photos</em></span>
   <WornBy />
   <p class="quiet">{MANNEQUIN_NOTES[session.mannequin.status] ? `${WORN_BY_HINTS[settings.wornBy]} Mannequin: ${MANNEQUIN_NOTES[session.mannequin.status].toLowerCase()}.` : WORN_BY_HINTS[settings.wornBy]}</p>
+  {#if settings.wornBy === 'person' && session.expressions.length}
+    <span class="plab">Expression<em class="scope">All clothes photos</em></span>
+    <Expressions />
+  {/if}
   {#if settings.wornBy === 'mannequin' && session.mannequin.status === 'ready'}
     <span class="plab">Mannequin form<em class="scope">{piece.gender === 'female' ? 'Female pieces' : 'Male pieces'}</em></span>
     <MannequinForms {piece} category={categoryName} />

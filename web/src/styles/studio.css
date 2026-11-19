@@ -1301,3 +1301,25 @@
   align-items: center;
   gap: 6px;
 }
+
+.tiles.faces {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.tiles.faces .thumb {
+  height: 40px;
+}
+
+.tiles.faces .tname {
+  font-size: 10.5px;
+}
+
+.usual {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--dim);
+  vertical-align: 2px;
+}

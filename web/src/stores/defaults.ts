@@ -40,6 +40,7 @@ export const DEFAULTS: Settings = {
   itemRig: 60,
   wornBy: 'person',
   mannequinColour: '#e4e4e7',
+  expression: 'neutral',
   mannequinFormMale: 'auto',
   mannequinFormFemale: 'auto',
   neon: 'off',

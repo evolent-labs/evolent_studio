@@ -10,6 +10,7 @@ class Session {
   accent = $state('#C3FF00');
   limitKb = $state(64);
   mannequin = $state.raw<Mannequin>(NO_MANNEQUIN);
+  expressions = $state.raw<string[]>([]);
   tab = $state<Tab>('vehicles');
   closed = $state(false);
 
@@ -20,6 +21,7 @@ class Session {
     this.accent = message.accent || '#C3FF00';
     this.limitKb = message.limitKb || 64;
     this.setMannequin(message.mannequin);
+    this.expressions = Array.isArray(message.expressions) ? message.expressions : [];
     this.closed = false;
   }
 

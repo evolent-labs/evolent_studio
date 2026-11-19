@@ -27,6 +27,7 @@ export type OpenMessage = {
   places?: SavedPlace[];
   cameras?: Record<string, CameraPreset>;
   mannequin?: Partial<Mannequin>;
+  expressions?: string[];
   upload?: Upload;
   queue?: Queue | null;
 };

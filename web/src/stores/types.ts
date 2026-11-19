@@ -94,6 +94,7 @@ export type Settings = Look & {
   itemRig: number;
   wornBy: WornBy;
   mannequinColour: string;
+  expression: string;
   mannequinFormMale: string;
   mannequinFormFemale: string;
   neon: 'off' | 'on';
