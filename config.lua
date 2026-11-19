@@ -106,8 +106,18 @@ return {
                 below = 0.5,
             },
             back = {
-                bones = { 'SKEL_Neck_1', 'SKEL_L_Clavicle', 'SKEL_R_Clavicle', 'SKEL_Pelvis' },
-                pad = 0.14,
+                bones = {
+                    'SKEL_Neck_1',
+                    'SKEL_L_Clavicle',
+                    'SKEL_R_Clavicle',
+                    'SKEL_L_UpperArm',
+                    'SKEL_R_UpperArm',
+                    'SKEL_L_Hand',
+                    'SKEL_R_Hand',
+                    'SKEL_Pelvis',
+                },
+                pad = 0.12,
+                below = 0.5,
                 turn = 180,
             },
             legs = {
@@ -191,6 +201,15 @@ return {
                 neck = { From = 'NeckCap', Rise = 0.42, Width = 0.26, Depth = 0.3, Forward = 0.02 },
                 collar = { From = 'HeadCut', Rise = -0.16, Width = 0.22, Depth = 0.22, Middle = 'HeadMiddle' },
             },
+        },
+
+        ExpressionOrder = { 'neutral', 'happy', 'angry', 'serious', 'pained' },
+        Expressions = {
+            neutral = 'pose_normal_1',
+            happy = 'pose_happy_1',
+            angry = 'pose_angry_1',
+            serious = 'pose_aiming_1',
+            pained = 'pose_injured_1',
         },
 
         Poses = {

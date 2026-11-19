@@ -598,6 +598,7 @@ function car.spawn(session, model)
     carState.piece = nil
     carState.isCutFromBare = false
     carState.isSunless = false
+    carState.coversPreview = false
     carState.formAlone = nil
     carState.pose = nil
     carState.rest = nil
@@ -647,7 +648,8 @@ end
 ---@field piece? ClothingPiece
 ---@field isCutFromBare? boolean
 ---@field isSunless? boolean
----@field formAlone? string
+---@field coversPreview? boolean
+---@field formAlone? string[]
 ---@field attached? integer[]
 ---@field camera? table
 
@@ -680,6 +682,7 @@ function car.swap(session, entity, subject)
     carState.piece = subject.piece
     carState.isCutFromBare = subject.isCutFromBare == true
     carState.isSunless = subject.isSunless == true
+    carState.coversPreview = subject.coversPreview == true
     carState.formAlone = subject.formAlone
     carState.pose = nil
     carState.goal = nil

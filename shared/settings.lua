@@ -35,6 +35,7 @@ studioSettings.FRAMES = setOf({ 'fit', 'icon', 'custom', '16:9', '3:2', '4:3', '
 studioSettings.INDICATORS = setOf({ 'off', 'left', 'right', 'both' })
 studioSettings.WEIGHTS = setOf({ 400, 600, 800 })
 studioSettings.WORN_BY = setOf({ 'person', 'item', 'mannequin' })
+studioSettings.EXPRESSIONS = setOf({ 'neutral', 'happy', 'angry', 'serious', 'pained' })
 
 local clamp = util.clamp
 local FORM_NAME_LENGTH = 24
@@ -196,6 +197,7 @@ function studioSettings.sanitize(input, fallback)
         mannequinColour = util.hexColour(input.mannequinColour, '#e4e4e7'),
         mannequinFormMale = formName(input.mannequinFormMale),
         mannequinFormFemale = formName(input.mannequinFormFemale),
+        expression = oneOf(input.expression, studioSettings.EXPRESSIONS, 'neutral'),
 
         width = studioSettings.WIDTHS[width] and width or fallback.width or 800,
         frame = oneOf(input.frame, studioSettings.FRAMES, 'fit'),

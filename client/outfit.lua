@@ -19,7 +19,7 @@ local ANIM_LOOPING = 1
 local ANIM_BLEND = 8.0
 local COUNT_DEPTH = 20.0
 local HIDDEN = -1
-local FACE_CLIP = 'mood_normal_1'
+local FACE_CLIP = 'pose_normal_1'
 local STILL_FACE_CLIP = 'mood_sleeping_1'
 local HEAD = 0
 local ARMS = 3
@@ -120,6 +120,10 @@ local function createPed(gender, hash, at)
     SetPedCanPlayAmbientAnims(ped, false)
     SetPedCanPlayGestureAnims(ped, false)
     SetPedCanPlayVisemeAnims(ped, false, false)
+    SetPedCanPlayAmbientBaseAnims(ped, false)
+    SetPedCanUseAutoConversationLookat(ped, false)
+    StopPedSpeaking(ped, true)
+    DisablePedPainAudio(ped, true)
     SetFacialIdleAnimOverride(ped, FACE_CLIP, nil)
     SetEntityAlpha(ped, UNSEEN, false)
 
@@ -482,6 +486,8 @@ function outfit.spawn(session, name)
 
     if category.bare == true and wornBy == 'item' then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
+    elseif wornBy == 'person' then
+        SetFacialIdleAnimOverride(ped, config.Clothes.Expressions[session.settings.expression] or FACE_CLIP, nil)
     end
 
     holdPose(ped, look.Pose)
@@ -504,7 +510,8 @@ function outfit.spawn(session, name)
     end
 
     local parts
-    local alone = form and category.bare == true and mannequin.headAlone(form) or nil
+    local headAlone = form and category.bare == true and mannequin.headAlone(form) or nil
+    local alone
 
     if form then
         parts, problem = mannequin.attach(ped, piece.gender, mannequin.partsOf(form, category, variant), false)
@@ -515,6 +522,12 @@ function outfit.spawn(session, name)
         end
 
         mannequin.paint(session.settings.mannequinColour)
+
+        if headAlone then
+            alone = { headAlone }
+        elseif form.covers and #parts > 0 then
+            alone = mannequin.partsOf(form, category, variant)
+        end
     end
 
     if not isCurrent() then
@@ -537,8 +550,9 @@ function outfit.spawn(session, name)
         covers = coversOf(look, category, wornBy, form, variant),
         piece = piece,
         attached = parts,
-        isCutFromBare = category.bare == true and (wornBy == 'item' or alone ~= nil),
-        isSunless = isHeadPiece and category.bare == true and (wornBy == 'item' or alone ~= nil),
+        isCutFromBare = alone ~= nil or category.bare == true and wornBy == 'item',
+        isSunless = isHeadPiece and (alone ~= nil or category.bare == true and wornBy == 'item'),
+        coversPreview = wornBy == 'item' and category.bare == true and not isHeadPiece,
         formAlone = alone,
         camera = presetOf(session, piece),
     })
@@ -567,7 +581,7 @@ function outfit.showFormAlone(session, isAlone)
 
     if isAlone then
         local piece = carState.piece
-        local forms = piece and carState.formAlone and mannequin.attach(ped, piece.gender, { carState.formAlone })
+        local forms = piece and carState.formAlone and mannequin.attach(ped, piece.gender, carState.formAlone)
 
         if not forms then
             return false
@@ -710,6 +724,7 @@ local function drawCover(shape, ped, heading, colour)
 end
 
 ---Draws covers in the backdrop colour: rounded ones over the head and the neck, so the cut out picture has no head,
+---or only the live view when the photo itself tells the piece from the head with a shot without the piece,
 ---and level ones where a mannequin form ends in a flat cap below the real head.
 ---@param session StudioSession
 ---@param colour integer[]
@@ -721,13 +736,13 @@ function outfit.coverHead(session, colour)
         return
     end
 
-    if carState.alone then
+    if carState.alone or session.isShooting and carState.isCutFromBare then
         return
     end
 
     local heading = math.rad(GetEntityHeading(ped))
 
-    if carState.hidesHead then
+    if carState.hidesHead or carState.coversPreview then
         for _, shape in ipairs(config.Clothes.HeadCover) do
             drawCover(shape, ped, heading, colour)
         end
