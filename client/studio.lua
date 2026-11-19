@@ -24,7 +24,7 @@ local PLACE_LOAD_TIMEOUT_MS = 5000
 local COLLISION_TIMEOUT_MS = 5000
 local PANEL_OFFSET = { x = 0.288, y = 0.0, scale = 1.7 }
 local SHOOTING_LOD_SCALE = 1.0
-local WORN_KEYS = { 'wornBy', 'mannequinFormMale', 'mannequinFormFemale' }
+local WORN_KEYS = { 'wornBy', 'mannequinFormMale', 'mannequinFormFemale', 'expression' }
 local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower' }
 local BACKDROP_COLOURS = {
     green = { 0, 255, 0 },
@@ -74,6 +74,7 @@ local function newSession(data, ped)
             piece = nil,
             isCutFromBare = false,
             isSunless = false,
+            coversPreview = false,
             spawnCount = 0,
             isAircraft = false,
             pose = nil,
@@ -189,6 +190,30 @@ local function unpinInterior(session)
     end
 end
 
+local function locationBaseIsRoom(session)
+    return session.settings.place == 'garage'
+end
+
+---Has the game draw the room the subject stands in, although the player is somewhere else.
+local function showRoom(session)
+    local interior, subject = session.scene.interior, session.car.entity
+
+    if not interior or not subject or not DoesEntityExist(subject) then
+        return
+    end
+
+    local room = GetRoomKeyFromEntity(subject)
+
+    if room == 0 and GetInteriorRoomCount and GetInteriorRoomCount(interior) > 1 then
+        room = joaat(GetInteriorRoomName(interior, 1))
+        ForceRoomForEntity(subject, interior, room)
+    end
+
+    if room ~= 0 then
+        ForceRoomForGameViewport(interior, room)
+    end
+end
+
 local function isPlaceLoadCurrent(session, token)
     return not state.isStale(session) and session.scene.placeToken == token
 end
@@ -224,6 +249,12 @@ local function loadPlace(session)
 
     local deadline = GetGameTimer() + PLACE_LOAD_TIMEOUT_MS
     local interior = GetInteriorAtCoords(spot.x, spot.y, spot.z)
+
+    while interior == 0 and locationBaseIsRoom(session) and isPlaceLoadCurrent(session, token) and GetGameTimer() < deadline do
+        RequestCollisionAtCoord(spot.x, spot.y, spot.z)
+        Wait(0)
+        interior = GetInteriorAtCoords(spot.x, spot.y, spot.z)
+    end
 
     if interior ~= 0 then
         PinInteriorInMemory(interior)
@@ -279,6 +310,7 @@ local function runFrameLoop(session)
             local at = car.spot(session)
             clearLocation(session, at)
             RequestCollisionAtCoord(at.x, at.y, at.z)
+            showRoom(session)
         else
             clearLocation(session, session.scene.studioCentre)
 
@@ -375,6 +407,7 @@ net.on('open', function(data)
         session.scene.ownCar = ownCar
     end
 
+    SetEntityVisible(ped, false, false)
     SetPedPopulationBudget(NO_POPULATION)
     SetVehiclePopulationBudget(NO_POPULATION)
     look.rememberWeather(session)
@@ -396,6 +429,7 @@ net.on('open', function(data)
         styles = data.styles,
         cameras = session.cameras,
         mannequin = mannequin.view(),
+        expressions = config.Clothes.ExpressionOrder,
         images = data.images,
         upload = data.upload,
     })
@@ -443,6 +477,8 @@ local function close(isResourceStopping)
 
     local ped = cache.ped
     local ownCar = session.scene.ownCar
+
+    SetEntityVisible(ped, true, false)
 
     if ownCar and DoesEntityExist(ownCar) then
         FreezeEntityPosition(ownCar, false)
