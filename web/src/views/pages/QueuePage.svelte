@@ -1,66 +1,94 @@
 <script lang="ts">
-  import '../../styles/queue.css';
-  import { session, queue, layerName, nameOf, parseKey, LAYERS } from '../../stores';
+  import { session, queue, KIND_NAMES } from '../../stores';
+  import { queueView } from './queue.svelte';
   import Icon from '../components/Icon.svelte';
+  import Thumb from './Thumb.svelte';
+  import Empty from './Empty.svelte';
 
-  const run = $derived(queue.state);
-  const width = $derived(run ? Math.round(((run.done || 0) / (run.total || 1)) * 100) : 0);
+  const run = $derived(queueView.run);
+  const current = $derived(queueView.current);
 </script>
 
-<div class="scroll">
+<div class="pg-body pg-scroll pg-queue">
   {#if !run}
-    <div class="empty">
-      <span class="icon"><Icon name="list" /></span>
-      <b>Queue is empty</b>
-      <p>Select vehicles in the list and press Photograph. Progress shows up here.</p>
-      <button type="button" onclick={() => (session.tab = 'vehicles')}>Open vehicle list</button>
-    </div>
+    <Empty icon="list" title="Queue is empty" text="Select vehicles in the list and press Photograph. Progress shows up here."
+      action="Open vehicle list" run={() => (session.tab = 'vehicles')} />
   {:else if run.status !== 'done'}
-    <div class="qcard" class:running={run.status === 'running'}>
-      <span>{run.status === 'paused' ? 'Paused' : 'Photographing now'}</span>
-      <b>{nameOf(run.current)}</b>
-      <div class="chips">
-        <span class="chip">{run.current ? parseKey(run.current).name : ''}</span>
-        <span class="chip dim2">Layer {run.layer || 1} of {run.steps || 3}</span>
-        <span class="chip dim2">{layerName(run.current, run.layer || 1, run.steps || 3) || LAYERS[(run.layer || 1) - 1]}</span>
-      </div>
-      <div class="prog">
-        <div class="bar" class:paused={run.status === 'paused'}><i style="width:{width}%"></i></div>
-        <span>{run.done || 0} of {run.total}</span>
-      </div>
-      <div class="acts">
-        <button type="button" class="qbtn" onclick={() => queue.act(run.status === 'paused' ? 'resume' : 'pause')}>{run.status === 'paused' ? 'Resume' : 'Pause'}</button>
-        <button type="button" class="qbtn stop" onclick={() => queue.act('stop')}>Stop queue</button>
+    <div class="pg-card pg-hero" class:running={run.status === 'running'}>
+      <span class="pg-well">
+        {#if current}<Thumb kind={current.kind} name={current.code} version={current.version} ready={current.ready} />{/if}
+      </span>
+      <div class="pg-heroinfo">
+        <div class="pg-titles big">
+          <span>{queueView.label}</span>
+          <b title={current?.name}>{current?.name}</b>
+        </div>
+        <div class="chips">
+          <span class="chip code">{current?.code}</span>
+          <span class="chip">Layer {queueView.layer} of {queueView.steps}</span>
+          <span class="chip">{queueView.layerLabel}</span>
+        </div>
+        <div class="pg-prog">
+          <div class="bar" class:paused={queueView.paused}><i style="width:{queueView.percent}%"></i></div>
+          <span>{run.done || 0} of {run.total}</span>
+        </div>
+        <div class="pg-acts fill">
+          <button type="button" class="second" onclick={() => queueView.toggle()}>
+            <Icon name={queueView.paused ? 'play' : 'pause'} /><span>{queueView.paused ? 'Resume' : 'Pause'}</span>
+          </button>
+          <button type="button" class="second pg-danger" onclick={() => queue.act('stop')}><Icon name="stop" /><span>Stop queue</span></button>
+        </div>
       </div>
     </div>
-    <div class="qhead"><span>Up next</span><span>{run.list.length} left</span></div>
-    {#each run.list.slice(0, 6) as id, i (id)}
-      <div class="next">
-        <span class="n">{(run.done || 0) + i + 2}</span>
-        <span class="t"><b>{nameOf(id)}</b><span>{parseKey(id).name}</span></span>
-        <span class="q">Queued</span>
-      </div>
-    {/each}
+    <div class="pg-section"><b>Up next</b><span>{queueView.left} left</span></div>
+    <div class="pg-grid">
+      {#each queueView.next as item, i (item.key)}
+        <div class="pg-tile pg-mini">
+          <span class="pg-well">
+            <Thumb kind={item.kind} name={item.code} version={item.version} ready={item.ready} />
+            <span class="pg-pos">{(run.done || 0) + i + 2}</span>
+            <span class="tag queued">Queued</span>
+          </span>
+          <span class="pg-thead"><span class="pg-tname" title={item.name}>{item.name}</span></span>
+          <span class="pg-tsub">
+            {#if item.kind !== 'prop'}<span class="code" title={item.code}>{item.code}</span>{/if}
+            <span class="pg-tnote" class:right={item.kind !== 'prop'}>{KIND_NAMES[item.kind]}</span>
+          </span>
+        </div>
+      {/each}
+    </div>
   {:else}
-    <div class="qcard done">
-      <b>Queue finished</b>
-      <div class="stats">
-        <div><span>Done</span><b class="g">{run.ok}</b></div>
-        <div><span>Failed</span><b class="r">{run.fail}</b></div>
+    <div class="pg-card pg-result">
+      <div class="pg-titles big">
+        <b>Queue finished</b>
+        <span>{run.fail > 0 ? 'Some photos did not work. Retry them or clear the queue.' : 'Every photo was taken.'}</span>
       </div>
-      <div class="acts">
-        {#if run.fail > 0}<button type="button" class="qbtn accent" onclick={() => queue.act('retry')}>Retry failed</button>{/if}
-        <button type="button" class="qbtn plain" onclick={() => queue.act('dismiss')}>Clear</button>
+      <div class="pg-stats">
+        <div><span>Done</span><b class="ok">{run.ok}</b></div>
+        <div><span>Failed</span><b class:bad={run.fail > 0}>{run.fail}</b></div>
+      </div>
+      <div class="pg-acts fill">
+        {#if run.fail > 0}<button type="button" class="accent pg-go" onclick={() => queue.act('retry')}><Icon name="retake" /><span>Retry failed</span></button>{/if}
+        <button type="button" class="second" onclick={() => queue.act('dismiss')}>Clear</button>
       </div>
     </div>
     {#if run.fail > 0}
-      <span class="flabel">Failed</span>
-      {#each run.failed as failure (failure.id)}
-        <div class="frow">
-          <span class="t"><b>{nameOf(failure.id)}</b><span>{failure.error}</span></span>
-          <span class="code">{parseKey(failure.id).name}</span>
-        </div>
-      {/each}
+      <div class="pg-section"><b>Failed</b><span>{run.fail} to retry</span></div>
+      <div class="pg-grid">
+        {#each queueView.failed as item (item.key)}
+          <div class="pg-tile pg-mini">
+            <span class="pg-well">
+              <span class="pg-why"><Icon name="warn" /><span>{item.error}</span></span>
+              <span class="tag failed">Failed</span>
+            </span>
+            <span class="pg-thead"><span class="pg-tname" title={item.name}>{item.name}</span></span>
+            <span class="pg-tsub">
+            {#if item.kind !== 'prop'}<span class="code" title={item.code}>{item.code}</span>{/if}
+            <span class="pg-tnote" class:right={item.kind !== 'prop'}>{KIND_NAMES[item.kind]}</span>
+          </span>
+          </div>
+        {/each}
+      </div>
     {/if}
   {/if}
 </div>

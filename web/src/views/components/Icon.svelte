@@ -66,6 +66,7 @@
     trash: path('M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2', 'M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12'),
     sun: circle(12, 12, 4) + path(RAYS),
     soft: circle(12, 12, 4) + `<circle class="dashed" cx="12" cy="12" r="8.2"></circle>`,
+    folder: path('M3.5 7A1.5 1.5 0 0 1 5 5.5h4.2l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z'),
     cloudy: path('M7 18.5h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6-1A4.5 4.5 0 0 0 7 18.5z'),
   };
   const SOLID = new Set(['play', 'stop']);

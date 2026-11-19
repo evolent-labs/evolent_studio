@@ -1,13 +1,15 @@
 <script lang="ts">
+  import '../../styles/studio.css';
+  import '../../styles/pages.css';
   import { session, queue, TABS } from '../../stores';
+  import { propCatalog, vehicleCatalog } from './catalog.svelte';
   import Icon from '../components/Icon.svelte';
-  import QueueStrip from '../components/QueueStrip.svelte';
-  import Vehicles from './Vehicles.svelte';
-  import Props from './Props.svelte';
   import Clothes from './Clothes.svelte';
-  import Settings from './Settings.svelte';
   import Gallery from './Gallery.svelte';
+  import List from './List.svelte';
   import QueuePage from './QueuePage.svelte';
+  import Settings from './Settings.svelte';
+  import Strip from './Strip.svelte';
 
   const title = $derived(TABS.find((tab) => tab.id === session.tab)?.label);
 </script>
@@ -17,7 +19,7 @@
     <h1>{title}</h1>
     <button type="button" class="x" aria-label="Hide the panel" title="Hide the panel" onclick={() => session.setClosed(true)}><Icon name="close" /></button>
   </header>
-  {#if queue.state && session.tab !== 'queue'}<QueueStrip />{/if}
+  {#if queue.state && session.tab !== 'queue'}<Strip />{/if}
   {#if session.block === 'noresource'}
     <div class="banner">
       <Icon name="warn" />
@@ -27,8 +29,8 @@
       </div>
     </div>
   {/if}
-  {#if session.tab === 'vehicles'}<Vehicles />
-  {:else if session.tab === 'props'}<Props />
+  {#if session.tab === 'vehicles'}<List catalog={vehicleCatalog} />
+  {:else if session.tab === 'props'}<List catalog={propCatalog} />
   {:else if session.tab === 'clothes'}<Clothes />
   {:else if session.tab === 'gallery'}<Gallery />
   {:else if session.tab === 'settings'}<Settings />

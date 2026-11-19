@@ -1,145 +1,108 @@
 <script lang="ts">
-  import '../../styles/gallery.css';
-  import '../../styles/studio.css';
-  import '../../styles/settings.css';
-  import { uploads, SWATCHES } from '../../stores';
-  import { toClipboard } from '../../lib/clipboard';
+  import { uploads } from '../../stores';
+  import { NOTES, PLACES, settingsView } from './saving.svelte';
   import Icon from '../components/Icon.svelte';
+  import Swatches from './Swatches.svelte';
 
-  const config = $derived(uploads.config);
-  const on = $derived(config.service !== 'off');
-  const ready = $derived(on && config.hasToken);
-  const photos = $derived(uploads.photos);
-  const linked = $derived(photos.filter((photo) => photo.url).length);
-  const PLACES: [typeof config.service, string][] = [
-    ['off', 'Nowhere'],
-    ['fivemanage', 'Fivemanage'],
-    ['discord', 'Discord'],
-    ['folder', 'Server folder'],
-  ];
-  const KEYS: Record<string, { label: string; line: string; help: string }> = {
-    fivemanage: {
-      label: 'API token',
-      line: 'set evolent_studio:fivemanage "your-token"',
-      help: 'On fivemanage.com open your dashboard and make a token for images.',
-    },
-    discord: {
-      label: 'Webhook link',
-      line: 'set evolent_studio:discord "https://discord.com/api/webhooks/..."',
-      help: 'In Discord open the channel settings, Integrations, Webhooks, make one and copy its link.',
-    },
-  };
-  const key = $derived(KEYS[config.service]);
-  let copied = $state(false);
-  let copiedLine = $state(false);
-
-  function copyLine() {
-    toClipboard(key.line);
-    copiedLine = true;
-    setTimeout(() => (copiedLine = false), 1500);
-  }
-
-  function copyAll() {
-    const links: Record<string, string> = {};
-    for (const photo of photos) if (photo.url) links[photo.key] = photo.url;
-
-    toClipboard(JSON.stringify(links, null, 2));
-    copied = true;
-    setTimeout(() => (copied = false), 1500);
-  }
+  const config = $derived(settingsView.config);
+  const key = $derived(settingsView.key);
+  const photos = $derived(settingsView.photos.length);
 </script>
 
-<div class="scroll settings">
-  <section class="setcard">
-    <div class="sethead">
-      <span class="lens"><Icon name="link" /></span>
-      <div>
-        <b>Save pictures</b>
-        <p>Save each photo somewhere and get a link that other scripts, a website or Discord can show. The garage app does not need this, it paints the photos itself.</p>
-      </div>
+<div class="pg-body pg-scroll pg-settings">
+  <div class="pg-intro">
+    <span class="pg-lens"><Icon name="link" /></span>
+    <div class="pg-titles">
+      <b>Save pictures</b>
+      <span>{NOTES.intro}</span>
     </div>
+  </div>
 
-    <span class="plab">Save to</span>
-    <div class="opts two">
-      {#each PLACES as [id, label] (id)}
-        <button type="button" class="opt" class:on={config.service === id} onclick={() => uploads.set({ service: id })}>{label}</button>
+  <section class="pg-card pg-set wide">
+    <b class="pg-settitle">Save to</b>
+    <div class="pg-places">
+      {#each PLACES as place (place.id)}
+        <button type="button" class="pg-place" class:on={config.service === place.id} onclick={() => uploads.set({ service: place.id })}>
+          <Icon name={place.icon} />
+          <b>{place.label}</b>
+          <span>{place.note}</span>
+        </button>
       {/each}
     </div>
-
-    {#if on}
-      {#if config.service === 'discord'}
-        <p class="quiet">Every photo is posted into the channel of the webhook. Discord's own links stop working outside Discord after about a day, so for a website pick another place.</p>
-      {/if}
-      {#if !key}
-        <p class="quiet lead">Pictures go into the photos folder of this resource on the server, one file per model. No key is needed. Other pages can show a new file after the resource is restarted.</p>
-      {:else}
-      <span class="plab">{key.label}</span>
-      {#if config.hasToken}
-        <span class="chip ok keyset"><Icon name="check" />Set in server.cfg, ends in {config.tokenEnd}</span>
-      {:else}
-        <p class="quiet lead">{key.help} Add it to server.cfg, then restart this resource.</p>
-        <div class="linkrow keyline">
-          <input readonly value={key.line} aria-label="server.cfg line" />
-          <button type="button" class="second" onclick={copyLine}>{copiedLine ? 'Copied' : 'Copy'}</button>
-        </div>
-      {/if}
-      {/if}
-
-      <div class="carrow setrow">
-        <span>Save after every photo</span>
-        <div class="seg">
-          <button type="button" class:on={!config.auto} onclick={() => uploads.set({ auto: false })}>Off</button>
-          <button type="button" class:on={config.auto} onclick={() => uploads.set({ auto: true })}>On</button>
-        </div>
-      </div>
-
-      <div class="carrow">
-        <span>File type</span>
-        <div class="seg">
-          <button type="button" class:on={config.format !== 'png'} onclick={() => uploads.set({ format: 'webp' })}>WebP</button>
-          <button type="button" class:on={config.format === 'png'} onclick={() => uploads.set({ format: 'png' })}>PNG</button>
-        </div>
-      </div>
-      <p class="quiet">WebP is several times smaller. Pick PNG when another script only reads .png files.</p>
-
-      <span class="plab">Colours of the saved picture</span>
-      <div class="colours setcolours">
-        {#each [['primary', 'Primary'], ['secondary', 'Secondary']] as [which, label] (which)}
-          <div class="grp">
-            <span>{label}</span>
-            <div class="sw">
-              {#each SWATCHES as hex (hex)}
-                <button type="button" aria-label={hex} class:on={config[which as 'primary' | 'secondary'] === hex} style:background={hex}
-                  onclick={() => uploads.set({ [which]: hex })}></button>
-              {/each}
-            </div>
-          </div>
-        {/each}
-      </div>
-      <p class="quiet">A link shows one picture, so it has one paint. Pick the one your site or Discord should show.</p>
-
-      <span class="plab">Photos</span>
-      <div class="chips">
-        <span class="chip num">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
-        <span class="chip num">{linked} with a link</span>
-      </div>
-      {#if uploads.progress}
-        <div class="upbar"><i style="width:{(uploads.progress.done / Math.max(1, uploads.progress.total)) * 100}%"></i></div>
-        <p class="quiet">Saving {uploads.progress.done} of {uploads.progress.total}. Keep the menu open.</p>
-      {/if}
-      {#if uploads.error}<p class="quiet red">{uploads.error}</p>{/if}
-      <div class="acts small">
-        <button type="button" class="act" disabled={!ready || !!uploads.progress || linked === photos.length} onclick={() => uploads.all(false)}>
-          <Icon name="upload" /><span>Save the {photos.length - linked} without a link</span>
-        </button>
-        <button type="button" class="act" disabled={!ready || !!uploads.progress || !photos.length} onclick={() => uploads.all(true)}>
-          <Icon name="retake" /><span>Save all again</span>
-        </button>
-      </div>
-      <div class="acts small">
-        <button type="button" class="act" disabled={!linked} onclick={copyAll}><Icon name="copy" /><span>{copied ? 'Copied' : 'Copy all links'}</span></button>
-      </div>
-      <p class="quiet">Vehicles, props and clothes are counted together. Other scripts get a link with exports.evolent_studio:GetUrl(model) on the server, or GetImageUrl(kind, name) for a prop or a piece of clothing.</p>
-    {/if}
+    {#if config.service === 'discord'}<p class="quiet">{NOTES.discord}</p>{/if}
   </section>
+
+  {#if settingsView.on}
+    {#if !key}
+      <section class="pg-card pg-set pg-keycard">
+        <b class="pg-settitle">Server folder</b>
+        <p class="quiet lead">{NOTES.folder}</p>
+      </section>
+    {:else if config.hasToken}
+      <section class="pg-card pg-set pg-keycard pg-keyrow">
+        <b class="pg-settitle">{key.label}</b>
+        <span class="chip ok pg-keyset"><Icon name="check" />Set in server.cfg, ends in {config.tokenEnd}</span>
+      </section>
+    {:else}
+      <section class="pg-card pg-set pg-keycard">
+        <b class="pg-settitle">{key.label}</b>
+        <p class="quiet lead">{key.help} {NOTES.keyEnd}</p>
+        <div class="pg-linkrow">
+          <input class="pg-input mono" readonly value={key.line} aria-label="server.cfg line" onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} />
+          <button type="button" class="second" onclick={() => settingsView.copyLine()}><Icon name="copy" /><span>{settingsView.copiedLine ? 'Copied' : 'Copy'}</span></button>
+        </div>
+      </section>
+    {/if}
+    <div class="pg-setgrid">
+      <section class="pg-card pg-set">
+        <b class="pg-settitle">Photos</b>
+        <div class="pg-stats small">
+          <div><span>Photographed</span><b>{photos}</b></div>
+          <div><span>With a link</span><b class="ok">{settingsView.linked}</b></div>
+        </div>
+        {#if uploads.progress}
+          <div class="upbar pg-upbar"><i style="width:{settingsView.share}%"></i></div>
+          <p class="quiet">Saving {uploads.progress.done} of {uploads.progress.total}. Keep the menu open.</p>
+        {/if}
+        {#if uploads.error}<p class="quiet red">{uploads.error}</p>{/if}
+        <div class="pg-setacts">
+          <button type="button" class="second" disabled={!settingsView.canSaveMissing} onclick={() => uploads.all(false)}>
+            <Icon name="upload" /><span>Save the {settingsView.unlinked} without a link</span>
+          </button>
+          <button type="button" class="second" disabled={!settingsView.canSaveAll} onclick={() => uploads.all(true)}>
+            <Icon name="retake" /><span>Save all again</span>
+          </button>
+          <button type="button" class="second" disabled={!settingsView.linked} onclick={() => settingsView.copyAll()}>
+            <Icon name="copy" /><span>{settingsView.copied ? 'Copied' : 'Copy all links'}</span>
+          </button>
+        </div>
+        <p class="quiet pg-endnote">{NOTES.exports}</p>
+      </section>
+
+      <section class="pg-card pg-set">
+        <b class="pg-settitle">Saved picture</b>
+        <div class="pg-setrow">
+          <span>Save after every photo</span>
+          <div class="seg">
+            <button type="button" class:on={!config.auto} onclick={() => uploads.set({ auto: false })}>Off</button>
+            <button type="button" class:on={config.auto} onclick={() => uploads.set({ auto: true })}>On</button>
+          </div>
+        </div>
+        <div class="pg-setrow">
+          <span>File type</span>
+          <div class="seg">
+            <button type="button" class:on={config.format !== 'png'} onclick={() => uploads.set({ format: 'webp' })}>WebP</button>
+            <button type="button" class:on={config.format === 'png'} onclick={() => uploads.set({ format: 'png' })}>PNG</button>
+          </div>
+        </div>
+        <p class="quiet">{NOTES.format}</p>
+        <b class="pg-settitle sub">Colours of the saved picture</b>
+        <div class="pg-paint stack">
+          <Swatches label="Primary" value={config.primary} onpick={(hex) => uploads.set({ primary: hex })} />
+          <Swatches label="Secondary" value={config.secondary} onpick={(hex) => uploads.set({ secondary: hex })} />
+        </div>
+        <p class="quiet">{NOTES.colours}</p>
+      </section>
+    </div>
+  {/if}
 </div>

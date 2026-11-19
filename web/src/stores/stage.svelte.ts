@@ -1,7 +1,7 @@
 import { session } from './session.svelte';
 
 const SIDEBAR = 236;
-const PAGE = 604;
+const PAGE = 720;
 const INSPECTOR = 344;
 
 class Stage {

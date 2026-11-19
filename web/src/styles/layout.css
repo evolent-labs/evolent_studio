@@ -62,8 +62,8 @@
 }
 
 .page {
-  width: 604px;
-  flex: 0 0 604px;
+  width: 720px;
+  flex: 0 0 720px;
   display: flex;
   flex-direction: column;
   min-height: 0;
