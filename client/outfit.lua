@@ -85,6 +85,7 @@ local function presetOf(session, piece)
 
     return cameras[outfit.cameraKey(piece.gender, piece.isProp, piece.slot)]
         or cameras[outfit.cameraKey(otherGender, piece.isProp, piece.slot)]
+        or { rot = config.Studio.Rotation, height = config.Studio.Height }
 end
 
 local function waitUntil(isDone, timeoutMs)
@@ -538,7 +539,7 @@ function outfit.spawn(session, name)
     end
 
     local isHeadPiece = category.on == 'head'
-    local hidesRealHead = form ~= nil and #parts > 0 and not isHeadPiece and mannequin.carriesHead(form)
+    local hidesRealHead = form ~= nil and #parts > 0 and not isHeadPiece
 
     car.swap(session, ped, {
         kind = 'clothing',
@@ -736,8 +737,8 @@ local function drawCover(shape, ped, heading, colour)
     end
 end
 
----Keeps the real head of the person undrawn while a form with its own head wears a piece that is not on the head, so
----no face shows through the form. The game forgets the flag after every frame.
+---Keeps the real head of the person undrawn while a form wears a piece that is not on the head, so no face shows
+---through a form with a head and no neck skin shows above a form without one. The game forgets the flag every frame.
 ---@param session StudioSession
 function outfit.hideRealHead(session)
     local carState = session.car

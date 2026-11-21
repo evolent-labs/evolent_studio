@@ -209,7 +209,7 @@
   <p class="quiet lead">
     {#if ownCamera}Kept for this category.
     {:else if borrowedCamera}Uses the camera kept for the other gender.
-    {:else}Uses the studio camera. Turn it, then keep it for this category.{/if}
+    {:else}Starts at the usual front view. Turn it, then keep it for this category.{/if}
   </p>
   <div class="acts small">
     <button type="button" class="act" onclick={() => studio.keepCamera(piece.gender, piece.isProp, piece.slot, true)}><Icon name="camera" /><span>Keep this camera</span></button>
