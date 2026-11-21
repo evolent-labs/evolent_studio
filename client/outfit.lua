@@ -539,7 +539,8 @@ function outfit.spawn(session, name)
     end
 
     local isHeadPiece = category.on == 'head'
-    local hidesRealHead = form ~= nil and #parts > 0 and not isHeadPiece
+    local hidesRealHead = not isHeadPiece and (form ~= nil and #parts > 0 or wornBy == 'item' or category.hideHead == true)
+    local hidesFaceInView = form ~= nil and #parts > 0 and isHeadPiece
     local reachesFloor = category.region == 'feet' or category.region == 'legs'
     local grounded = form == config.Clothes.Mannequin.Forms.full and reachesFloor
 
@@ -558,6 +559,7 @@ function outfit.spawn(session, name)
         isCutFromBare = alone ~= nil or bareHidesForms == true or category.bare == true and wornBy == 'item',
         bareHidesForms = bareHidesForms == true,
         hidesRealHead = hidesRealHead,
+        hidesFaceInView = hidesFaceInView,
         grounded = grounded,
         isSunless = isHeadPiece and (alone ~= nil or category.bare == true and wornBy == 'item'),
         coversPreview = wornBy == 'item' and category.bare == true and not isHeadPiece,
@@ -740,14 +742,17 @@ local function drawCover(shape, ped, heading, colour)
     end
 end
 
----Keeps the real head of the person undrawn while a form wears a piece that is not on the head, so no face shows
----through a form with a head and no neck skin shows above a form without one. The game forgets the flag every frame.
+---Keeps the real head of the person undrawn for a piece that is not on the head and is shown without the head, so no
+---face shows through a form and no neck skin shows above a collar or a form. Under a piece on the head it is only
+---left out of the live view, the photo tells the piece from the head with its own shots. The game forgets it each frame.
 ---@param session StudioSession
 function outfit.hideRealHead(session)
     local carState = session.car
     local ped = carState.entity
 
-    if carState.hidesRealHead and ped and DoesEntityExist(ped) then
+    local hides = carState.hidesRealHead or carState.hidesFaceInView and not session.isShooting
+
+    if hides and ped and DoesEntityExist(ped) then
         SetPedResetFlag(ped, MAKE_HEAD_INVISIBLE, true)
     end
 end

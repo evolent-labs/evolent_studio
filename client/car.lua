@@ -601,6 +601,7 @@ function car.spawn(session, model)
     carState.coversPreview = false
     carState.bareHidesForms = false
     carState.hidesRealHead = false
+    carState.hidesFaceInView = false
     carState.grounded = true
     carState.formAlone = nil
     carState.pose = nil
@@ -654,6 +655,7 @@ end
 ---@field coversPreview? boolean
 ---@field bareHidesForms? boolean
 ---@field hidesRealHead? boolean
+---@field hidesFaceInView? boolean
 ---@field grounded? boolean
 ---@field formAlone? string[]
 ---@field attached? integer[]
@@ -691,6 +693,7 @@ function car.swap(session, entity, subject)
     carState.coversPreview = subject.coversPreview == true
     carState.bareHidesForms = subject.bareHidesForms == true
     carState.hidesRealHead = subject.hidesRealHead == true
+    carState.hidesFaceInView = subject.hidesFaceInView == true
     carState.grounded = subject.grounded == true
     carState.formAlone = subject.formAlone
     carState.pose = nil
