@@ -113,19 +113,21 @@ local function takeShots(session, vehicle, model, resource, steps, onLayer, plan
 end
 
 ---Takes the shots behind a still picture of the studio as it stood, so nobody sees the backdrop flip or the subject
----jump to the middle of the screen.
-local function takeShotsUnseen(session, ...)
+---jump to the middle of the screen. Hands back where the subject stood in the shots, before the camera goes back.
+local function takeShotsUnseen(session, subject, model, resource, steps, onLayer, plan, kind)
     nui.holdStill(true)
+    nui.send('shooting', { on = true, layer = 1, steps = steps, model = model, kind = kind })
     Wait(STILL_COPY_MS)
 
     session.isShooting = true
-    local shots, problem = takeShots(session, ...)
+    local shots, problem = takeShots(session, subject, model, resource, steps, onLayer, plan, kind)
+    local framed = { box = session.camera.box, foot = session.camera.footprint }
     session.isShooting = false
     session.scene.backdrop = nil
     session.camera.skipSmoothing = true
     ClearHdArea()
 
-    return shots, problem
+    return shots, problem, framed
 end
 
 local function showStudioAgain()
@@ -162,7 +164,7 @@ function shoot.shoot(session, model, onLayer)
 
     local steps = studioSettings.isOnLocation(session.settings) and PAINT_SHOTS or #SHOTS
 
-    local shots, shotProblem = takeShotsUnseen(session, vehicle, model, resource, steps, onLayer)
+    local shots, shotProblem, framed = takeShotsUnseen(session, vehicle, model, resource, steps, onLayer)
     showStudioAgain()
 
     if not shots then
@@ -182,8 +184,8 @@ function shoot.shoot(session, model, onLayer)
         width = session.settings.width,
         scene = studioSettings.isOnLocation(session.settings),
         model = model,
-        box = session.camera.box,
-        foot = session.camera.footprint,
+        box = framed.box,
+        foot = framed.foot,
         limit = config.MaxLayerKB,
     })
 
@@ -244,7 +246,7 @@ function shoot.shootImage(session, key, onLayer)
 
     local steps = isOnLocation and SCENE_IMAGE_SHOTS or #plan
 
-    local shots, shotProblem = takeShotsUnseen(session, entity, key, resource, steps, onLayer, plan, kind)
+    local shots, shotProblem, framed = takeShotsUnseen(session, entity, key, resource, steps, onLayer, plan, kind)
 
     if plan ~= IMAGE_SHOTS and session.car.entity == entity then
         outfit.showFormAlone(session, false)
@@ -270,8 +272,8 @@ function shoot.shootImage(session, key, onLayer)
         scene = isOnLocation,
         model = key,
         crop = session.car.crop,
-        box = session.camera.box,
-        foot = session.camera.footprint,
+        box = framed.box,
+        foot = framed.foot,
         limit = config.MaxLayerKB,
     })
 
