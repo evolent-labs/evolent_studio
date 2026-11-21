@@ -7,26 +7,18 @@ const FRAGMENT = `precision mediump float; varying vec2 uv; uniform sampler2D ex
 const COPY_MS = 120;
 const LONGEST_MS = 60000;
 
-let still: HTMLCanvasElement | null = null;
+type Still = { canvas: HTMLCanvasElement; gl: WebGLRenderingContext; texture: WebGLTexture | null };
+
+let still: Still | null = null;
+let holding = false;
 let timer = 0;
 
-function drop() {
-  clearTimeout(timer);
-  still?.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
-  still?.remove();
-  still = null;
-}
-
-function hold() {
-  if (still) return;
-
+function make(): Still | null {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { antialias: false, depth: false, stencil: false, alpha: false, preserveDrawingBuffer: true });
-  if (!gl) return;
+  if (!gl) return null;
 
-  canvas.width = innerWidth;
-  canvas.height = innerHeight;
-  canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none';
+  canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;display:none';
 
   const shader = (type: number, source: string) => {
     const compiled = gl.createShader(type)!;
@@ -45,19 +37,42 @@ function hold() {
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(at);
   gl.activeTexture(gl.TEXTURE0);
-  gameTexture(gl);
+  const texture = gameTexture(gl);
   gl.uniform1i(gl.getUniformLocation(program, 'external_texture'), 0);
+
+  document.body.prepend(canvas);
+  return { canvas, gl, texture };
+}
+
+function drop() {
+  clearTimeout(timer);
+  holding = false;
+  if (still) still.canvas.style.display = 'none';
+}
+
+function hold() {
+  if (holding) return;
+
+  still = still || make();
+  if (!still) return;
+
+  const { canvas, gl, texture } = still;
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+  }
   gl.viewport(0, 0, canvas.width, canvas.height);
+  canvas.style.display = 'block';
+  holding = true;
 
   const started = performance.now();
   const copy = () => {
-    if (still !== canvas) return;
+    if (!holding) return;
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (performance.now() - started < COPY_MS) requestAnimationFrame(copy);
   };
 
-  still = canvas;
-  document.body.prepend(canvas);
   requestAnimationFrame(copy);
   timer = window.setTimeout(drop, LONGEST_MS);
 }
