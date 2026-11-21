@@ -24,9 +24,11 @@
           <b title={current?.name}>{current?.name}</b>
         </div>
         <div class="chips">
-          <span class="chip code">{current?.code}</span>
-          <span class="chip">Layer {queueView.layer} of {queueView.steps}</span>
-          <span class="chip">{queueView.layerLabel}</span>
+          {#if current}<span class="chip code">{current.code}</span>{/if}
+          {#if !queueView.waiting}
+            <span class="chip">Layer {queueView.layer} of {queueView.steps}</span>
+            <span class="chip">{queueView.layerLabel}</span>
+          {/if}
         </div>
         <div class="pg-prog">
           <div class="bar" class:paused={queueView.paused}><i style="width:{queueView.percent}%"></i></div>

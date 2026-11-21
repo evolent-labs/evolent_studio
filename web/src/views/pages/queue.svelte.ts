@@ -12,8 +12,9 @@ function itemOf(key: string): QueueItem {
 class QueueView {
   run = $derived(queue.state);
   percent = $derived(this.run ? Math.round(((this.run.done || 0) / (this.run.total || 1)) * 100) : 0);
-  current = $derived(this.run?.current ? itemOf(this.run.current) : null);
-  next = $derived(this.run ? this.run.list.map(itemOf) : []);
+  waiting = $derived(!!this.run && !this.run.current && this.run.list.length > 0);
+  current = $derived(this.run?.current ? itemOf(this.run.current) : this.waiting && this.run ? itemOf(this.run.list[0]) : null);
+  next = $derived(this.run ? (this.waiting ? this.run.list.slice(1) : this.run.list).map(itemOf) : []);
   failed = $derived(this.run ? this.run.failed.map((failure) => ({ ...itemOf(failure.id), error: failure.error })) : []);
 
   get paused() {
@@ -25,7 +26,8 @@ class QueueView {
   }
 
   get label() {
-    return this.paused ? 'Paused' : 'Photographing now';
+    if (this.paused) return this.waiting ? 'Paused, next up' : 'Paused';
+    return 'Photographing now';
   }
 
   get layer() {

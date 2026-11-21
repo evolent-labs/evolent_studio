@@ -422,9 +422,9 @@ button.pg-tile.on {
 
 .pg-tname {
   min-width: 0;
-  max-height: 36px;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
@@ -504,7 +504,7 @@ button.pg-tile.on {
 }
 
 .pg-mini .pg-why {
-  padding: 26px 10px 4px;
+  padding: 34px 10px 4px;
   gap: 3px;
   font-size: 11px;
   line-height: 1.3;

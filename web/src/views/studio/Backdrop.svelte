@@ -159,7 +159,7 @@
     }`;
 
   const MASK_W = 384;
-  const MASK_MARGIN = 2;
+  const MASK_MARGIN = 3;
   const REPAINT_MS = 120;
   const FRAME_EASE_MS = 160;
   const LONGEST_STEP_MS = 100;
@@ -229,9 +229,6 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     }
-    gl.activeTexture(gl.TEXTURE0 + UNITS.keep);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.activeTexture(gl.TEXTURE6);
     const target = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, target);

@@ -96,6 +96,7 @@ type Scene = {
 };
 
 const GRID_W = 256;
+const SPECK_PX = 32;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 const SAMPLE_STEP = 7;
@@ -1017,6 +1018,7 @@ async function cutImage(
   if (shots.form && shots.formWhite) ({ image, mask } = await onForm(mask, blackData, shots.form, shots.formWhite, box));
 
   const seen = findCarBounds(mask, 'subject');
+  if (Math.max(seen.w, seen.h) < SPECK_PX) throw new Error('This piece shows nothing on its own');
   const boxed = boxRect(box, width, height);
   if (crop && boxed) keepInside(mask, boxed);
 

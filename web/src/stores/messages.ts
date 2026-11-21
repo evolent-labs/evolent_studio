@@ -104,11 +104,13 @@ const HANDLERS: { [Type in NuiMessage['type']]: (message: MessageOf<Type>) => vo
     studio.kind = 'vehicle';
     studio.name = studio.model;
     studio.carError = '';
+    shot.test = null;
   },
   subject(message) {
     studio.kind = message.kind || 'prop';
     studio.name = message.name || '';
     studio.carError = '';
+    shot.test = null;
   },
   images(message) {
     props.list = message.props || [];
