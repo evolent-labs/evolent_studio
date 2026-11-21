@@ -66,6 +66,10 @@
     float inside(vec2 p) { return step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0) * texture2D(u_keep, p).r; }
     vec3 despill(vec3 c) { return vec3(c.r, min(c.g, max(c.r, c.b)), c.b); }
     void main() {
+      if (u_mask > 1.5) {
+        gl_FragColor = vec4(texture2D(external_texture, uv).rgb, 1.0);
+        return;
+      }
       if (u_mask > 0.5) {
         vec2 q = u_cell * 0.25;
         float m = max(max(cover(texture2D(external_texture, uv + vec2(-q.x, -q.y)).rgb), cover(texture2D(external_texture, uv + vec2(q.x, -q.y)).rgb)),
@@ -125,14 +129,26 @@
   const FRAME_EASE_MS = 120;
   const LONGEST_STEP_MS = 100;
   const SHADOW_EVERY = 4;
+  const BAD_EDGE = 0.5;
   const GROUND_W = 512;
   const UNITS = { bg: 1, shadow: 2, back: 3, ground: 4, front: 5, keep: 7 };
 
   function setup(gl: WebGLRenderingContext) {
     gl.activeTexture(gl.TEXTURE0);
-    gameTexture(gl);
+    const game = gameTexture(gl);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const snaps = [0, 1].map(() => {
+      const snap = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, snap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      return snap;
+    });
+    gl.bindTexture(gl.TEXTURE_2D, game);
     const shader = (type: number, source: string) => {
       const compiled = gl.createShader(type)!;
       gl.shaderSource(compiled, source);
@@ -190,6 +206,9 @@
       fix: uniform('u_fix'),
       target,
       fbo: gl.createFramebuffer(),
+      game,
+      snaps,
+      copy: gl.createFramebuffer(),
     };
   }
 
@@ -245,6 +264,8 @@
     let shadowKey = '';
     let frame = 0;
     let tick = 0;
+    let newest = 0;
+    let showing = -1;
     let usual = 0;
     let usualModel = '';
     let odd = 0;
@@ -330,7 +351,7 @@
       }
     }
 
-    function findCar(w: number, h: number, outline: boolean): Rect | null | 'skip' {
+    function findCar(w: number, h: number, outline: boolean): Rect | null | 'skip' | 'bad' {
       gl!.bindFramebuffer(gl!.FRAMEBUFFER, uniforms.fbo);
       gl!.viewport(0, 0, MASK_W, maskH);
       gl!.uniform1f(uniforms.mask, 1);
@@ -343,6 +364,10 @@
       const n = MASK_W * maskH;
       const only = preview.only;
       for (let i = 0; i < n; i++) grid[i] = fresh[i * 4] > 128 ? 1 : 0;
+      let edge = 0;
+      for (let x = 0; x < MASK_W; x++) edge += grid[x] + grid[(maskH - 1) * MASK_W + x];
+      for (let y = 1; y < maskH - 1; y++) edge += grid[y * MASK_W] + grid[y * MASK_W + MASK_W - 1];
+      if (edge > (MASK_W + maskH) * 2 * BAD_EDGE) return 'bad';
       const keep = keepCar(grid, MASK_W, maskH, [only[0], 1 - only[3], only[2], 1 - only[1]]);
       let count = 0;
       for (let i = 0; i < n; i++) if (grid[i] && keep[i]) count++;
@@ -508,8 +533,23 @@
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, uniforms.target, 0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.activeTexture(gl.TEXTURE0);
+        for (const snap of uniforms.snaps) {
+          gl.bindTexture(gl.TEXTURE_2D, snap);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        showing = -1;
         gl.viewport(0, 0, w, h);
       }
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, uniforms.game);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, uniforms.copy);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, uniforms.snaps[newest], 0);
+      gl.viewport(0, 0, w, h);
+      gl.uniform1f(uniforms.mask, 2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform1f(uniforms.mask, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, uniforms.snaps[newest]);
       const look = studio.settings;
       const key = edgeOf(look);
       gl.uniform2f(uniforms.key, key.lo, key.hi);
@@ -518,7 +558,19 @@
       const shadowNow = tick++ % SHADOW_EVERY === 0;
       const found = findCar(w, h, shadowNow);
 
-      if (found && found !== 'skip') {
+      if (found !== 'bad' && found !== 'skip') {
+        showing = newest;
+        newest = 1 - newest;
+      }
+      if (showing < 0) {
+        gl.uniform4f(uniforms.canvas, 2, 2, 3, 3);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      gl.bindTexture(gl.TEXTURE_2D, uniforms.snaps[showing]);
+
+      if (found && found !== 'skip' && found !== 'bad') {
         looked = true;
         car = subjectRect(look, found, preview.hasBox ? boxRect(preview.only, w, h) : null, preview.crop);
       }
