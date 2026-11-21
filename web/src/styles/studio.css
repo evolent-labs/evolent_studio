@@ -1353,7 +1353,11 @@
   vertical-align: 2px;
 }
 
+.inspector .head.small {
+  height: 76px;
+}
+
 .inspector .head .tools {
   align-self: flex-end;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }

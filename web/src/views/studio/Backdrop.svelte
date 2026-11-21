@@ -166,6 +166,7 @@
   const BAD_EDGE = 0.5;
   const MASK_EVERY_MS = 250;
   const SETTLED_MS = 800;
+  const FRAME_MS = 15;
   const GAME_UNIT = 8;
   const PREV_UNIT = 9;
   const JUDGE_UNIT = 10;
@@ -313,6 +314,8 @@
     let frame = 0;
     let showing = 0;
     let maskedAt = 0;
+    let drawnAt = 0;
+    let subjectSince = 0;
 
     const pass = (target: WebGLTexture, width: number, height: number, mode: number) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, uniforms.copy);
@@ -590,9 +593,16 @@
     }
 
     const draw = () => {
-      if (shot.shooting) {
+      const started = performance.now();
+      if (shot.shooting || started - drawnAt < FRAME_MS) {
         frame = requestAnimationFrame(draw);
         return;
+      }
+      drawnAt = started;
+      if (preview.since !== subjectSince) {
+        subjectSince = preview.since;
+        maskedAt = 0;
+        usual = 0;
       }
       const w = innerWidth;
       const h = innerHeight;
