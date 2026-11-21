@@ -102,6 +102,20 @@
   const at = (event: MouseEvent) => ({ x: event.clientX / innerWidth, y: event.clientY / innerHeight });
 
   let moveFrame = 0;
+  let spinFrame = 0;
+  let spinBy = 0;
+
+  function spinCar(by: number) {
+    spinBy += by;
+    if (spinFrame) return;
+
+    spinFrame = requestAnimationFrame(() => {
+      spinFrame = 0;
+      const turn = spinBy;
+      spinBy = 0;
+      if (turn) nui('spin', { by: turn });
+    });
+  }
 
   function moveCar(event: PointerEvent) {
     const point = at(event);
@@ -148,6 +162,7 @@
       current.mode = dragMode = 'place';
       current.placeX = studio.settings.carDX;
       current.placeY = studio.settings.carDY;
+      preview.held = true;
       return;
     }
 
@@ -160,6 +175,7 @@
 
     current.car = !!car;
     current.mode = dragMode = car ? (button === 0 ? 'move' : 'spin') : button === 0 ? 'orbit' : 'none';
+    preview.held = current.mode !== 'none';
     if (current.last) move(current.last);
   }
 
@@ -216,7 +232,7 @@
       return;
     }
 
-    if (drag.mode === 'spin') return dx && nui('spin', { by: dx * 0.6 });
+    if (drag.mode === 'spin') return dx && spinCar(dx * 0.6);
     if (drag.mode !== 'orbit') return;
 
     drag.rot += dx * 0.5;
@@ -231,10 +247,17 @@
 
   function up(event: PointerEvent) {
     const ended = drag;
+    if (spinFrame) {
+      cancelAnimationFrame(spinFrame);
+      spinFrame = 0;
+      if (spinBy) nui('spin', { by: spinBy });
+      spinBy = 0;
+    }
     if (ended && (ended.mode === 'move' || ended.mode === 'spin')) nui('release');
 
     drag = null;
     dragMode = null;
+    preview.held = false;
     studio.guideX = studio.guideY = false;
 
     if (!ended || !inStudio || ended.mode === 'text') return;

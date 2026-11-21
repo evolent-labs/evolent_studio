@@ -721,6 +721,7 @@ export const preview = {
   hasBox: false,
   crop: false,
   foot: null as number[][] | null,
+  held: false,
 };
 
 export function subjectRect(look: Look | undefined, seen: Rect, boxed: Rect | null, crop?: boolean): Rect {

@@ -344,7 +344,8 @@ local function runFrameLoop(session)
 
             session.camera.skipSmoothing = false
             camera.glide(session, smoothing)
-            car.glide(session, session.drag and 1.0 or smoothing)
+            local isPlacing = session.drag ~= nil and not session.drag.isSpin
+            car.glide(session, isPlacing and 1.0 or smoothing)
 
             if car.isVehicle(session) then
                 SetVehicleSteeringAngle(vehicle, session.camera.view.steer + 0.0)

@@ -122,6 +122,8 @@
   const MASK_W = 384;
   const MASK_MARGIN = 2;
   const REPAINT_MS = 120;
+  const FRAME_EASE_MS = 120;
+  const LONGEST_STEP_MS = 100;
   const SHADOW_EVERY = 4;
   const GROUND_W = 512;
   const UNITS = { bg: 1, shadow: 2, back: 3, ground: 4, front: 5, keep: 7 };
@@ -249,6 +251,34 @@
     let outlineData: ImageData | null = null;
     let shown: Rect | null = null;
     let fitScale = 0;
+    let eased: Rect | null = null;
+    let easedAt = 0;
+
+    const held = (target: Rect, from: Rect, isFit: boolean): Rect => {
+      const grow = Math.max(1, from.w / target.w);
+      const w = isFit ? Math.max(target.w, from.w) : target.w * grow;
+      const h = isFit ? Math.max(target.h, from.h) : target.h * grow;
+      return { x: target.x + (target.w - w) / 2, y: target.y + (target.h - h) / 2, w, h };
+    };
+
+    const ease = (target: Rect, isFit: boolean) => {
+      const now = performance.now();
+      const step = easedAt ? Math.min(LONGEST_STEP_MS, now - easedAt) : 0;
+      easedAt = now;
+      if (!eased || !step) {
+        eased = target;
+        return eased;
+      }
+      const goal = preview.held ? held(target, eased, isFit) : target;
+      const k = 1 - Math.exp(-step / FRAME_EASE_MS);
+      eased = {
+        x: eased.x + (goal.x - eased.x) * k,
+        y: eased.y + (goal.y - eased.y) * k,
+        w: eased.w + (goal.w - eased.w) * k,
+        h: eased.h + (goal.h - eased.h) * k,
+      };
+      return eased;
+    };
 
     preview.on = true;
 
@@ -494,14 +524,15 @@
       }
 
       if (car) {
-        const gameFrame = frameFor(car, look);
+        const gameFrame = ease(frameFor(car, look), look.frame === 'fit');
         let shownW: number;
         let shownH: number;
 
         if (look.frame === 'fit') {
           const most = Math.min((area.w * 0.94) / gameFrame.w, (area.h * 0.94) / gameFrame.h);
           const want = Math.min(most, (Math.min(area.w, area.h * 1.6) * 0.8) / Math.hypot(gameFrame.w, gameFrame.h));
-          fitScale = Math.min(most, fitScale ? fitScale + (want - fitScale) * 0.15 : want);
+          const settled = preview.held ? fitScale : fitScale + (want - fitScale) * 0.15;
+          fitScale = Math.min(most, fitScale ? settled : want);
           shownW = gameFrame.w * fitScale;
           shownH = gameFrame.h * fitScale;
         } else {
@@ -516,7 +547,7 @@
         if (drawn !== painted && drawn.indexOf('"weight"') > -1) fontsFor(look);
         const isWider = Math.abs(shown.w - paintedW) > paintedW * 0.12;
         const isReshaped = Math.abs(shown.w / shown.h - paintedAspect) > paintedAspect * 0.01;
-        const resized = isWider || isReshaped;
+        const resized = isWider || (isReshaped && !preview.held);
         if (drawn !== painted || (resized && performance.now() - paintedAt > REPAINT_MS)) {
           painted = drawn;
           paintFrame(look, shown);
