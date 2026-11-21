@@ -21,7 +21,6 @@ local COUNT_DEPTH = 20.0
 local HIDDEN = -1
 local FACE_CLIP = 'pose_normal_1'
 local STILL_FACE_CLIP = 'mood_sleeping_1'
-local FORM_FACE_CLIP = 'mood_normal_1'
 local HEAD = 0
 local ARMS = 3
 local COVER_SEGMENTS = 12
@@ -30,6 +29,7 @@ local ROTATION_ORDER = 2
 local UNSEEN = 0
 local LEVEL_SEGMENTS = 20
 local PED_TYPE = { male = 4, female = 5 }
+local MAKE_HEAD_INVISIBLE = 166
 
 local BONES = {
     SKEL_Head = 31086,
@@ -485,9 +485,7 @@ function outfit.spawn(session, name)
 
     local coversHead = dress(ped, look, category, piece, wornBy, form, variant)
 
-    if form then
-        SetFacialIdleAnimOverride(ped, FORM_FACE_CLIP, nil)
-    elseif category.bare == true and wornBy == 'item' then
+    if form or category.bare == true and wornBy == 'item' then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
     elseif wornBy == 'person' then
         SetFacialIdleAnimOverride(ped, config.Clothes.Expressions[session.settings.expression] or FACE_CLIP, nil)
@@ -540,6 +538,7 @@ function outfit.spawn(session, name)
     end
 
     local isHeadPiece = category.on == 'head'
+    local hidesRealHead = form ~= nil and #parts > 0 and not isHeadPiece and mannequin.carriesHead(form)
 
     car.swap(session, ped, {
         kind = 'clothing',
@@ -555,6 +554,7 @@ function outfit.spawn(session, name)
         attached = parts,
         isCutFromBare = alone ~= nil or bareHidesForms == true or category.bare == true and wornBy == 'item',
         bareHidesForms = bareHidesForms == true,
+        hidesRealHead = hidesRealHead,
         isSunless = isHeadPiece and (alone ~= nil or category.bare == true and wornBy == 'item'),
         coversPreview = wornBy == 'item' and category.bare == true and not isHeadPiece,
         formAlone = alone,
@@ -733,6 +733,18 @@ local function drawCover(shape, ped, heading, colour)
 
         DrawPoly(ax, ay, az, bx, by, bz, cx, cy, cz, r, g, b, 255)
         DrawPoly(cx, cy, cz, bx, by, bz, ax, ay, az, r, g, b, 255)
+    end
+end
+
+---Keeps the real head of the person undrawn while a form with its own head wears a piece that is not on the head, so
+---no face shows through the form. The game forgets the flag after every frame.
+---@param session StudioSession
+function outfit.hideRealHead(session)
+    local carState = session.car
+    local ped = carState.entity
+
+    if carState.hidesRealHead and ped and DoesEntityExist(ped) then
+        SetPedResetFlag(ped, MAKE_HEAD_INVISIBLE, true)
     end
 end
 

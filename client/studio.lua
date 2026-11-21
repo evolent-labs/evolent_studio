@@ -76,6 +76,7 @@ local function newSession(data, ped)
             isSunless = false,
             coversPreview = false,
             bareHidesForms = false,
+            hidesRealHead = false,
             spawnCount = 0,
             isAircraft = false,
             pose = nil,
@@ -319,6 +320,8 @@ local function runFrameLoop(session)
             drawBackdrop(session.scene.studioCentre, BACKDROP_COLOURS[backdrop])
             outfit.coverHead(session, BACKDROP_COLOURS[backdrop])
         end
+
+        outfit.hideRealHead(session)
 
         if GetGameTimer() > nextWorldRefresh then
             nextWorldRefresh = GetGameTimer() + WORLD_REFRESH_MS

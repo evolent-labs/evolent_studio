@@ -128,6 +128,13 @@ local function carries(form, region)
     return false
 end
 
+---True when the form takes the place of the real head, so the real head must not be drawn under it.
+---@param form table
+---@return boolean
+function mannequin.carriesHead(form)
+    return carries(form, 'head')
+end
+
 ---The form a piece is shown on: the one picked for the gender when it carries the body part of the piece and the
 ---resource has it, the usual one of that body part otherwise.
 ---@param session StudioSession
