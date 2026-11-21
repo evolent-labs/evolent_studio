@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../styles/studio.css';
   import { nameOf, shot, studio } from '../../stores';
-  import { gameView, isPlaceholder, legacyView } from '../../lib/glass';
+  import { gameTexture } from '../../lib/glass';
   import {
     fontsFor,
     footLine,
@@ -58,7 +58,6 @@
     uniform sampler2D u_game;
     uniform sampler2D u_prev;
     uniform sampler2D u_judge;
-    uniform float u_flip;
     uniform float u_all;
     float cover(vec3 c) { float g = (c.g - max(c.r, c.b)) * 255.0; return 1.0 - clamp((g - u_key.x) / (u_key.y - u_key.x), 0.0, 1.0); }
     vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
@@ -97,7 +96,7 @@
         return;
       }
       if (u_mask > 1.5) {
-        gl_FragColor = vec4(texture2D(u_game, vec2(uv.x, mix(uv.y, 1.0 - uv.y, u_flip))).rgb, 1.0);
+        gl_FragColor = vec4(texture2D(u_game, uv).rgb, 1.0);
         return;
       }
       if (u_mask > 0.5) {
@@ -166,7 +165,6 @@
   const LONGEST_STEP_MS = 100;
   const BAD_EDGE = 0.5;
   const MASK_EVERY_MS = 250;
-  const DETECT_MS = 2000;
   const GAME_UNIT = 8;
   const PREV_UNIT = 9;
   const JUDGE_UNIT = 10;
@@ -175,7 +173,7 @@
 
   function setup(gl: WebGLRenderingContext) {
     gl.activeTexture(gl.TEXTURE0 + GAME_UNIT);
-    const view = gameView(gl);
+    gameTexture(gl);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.activeTexture(gl.TEXTURE0);
@@ -218,7 +216,6 @@
     gl.uniform1i(uniform('u_game'), GAME_UNIT);
     gl.uniform1i(uniform('u_prev'), PREV_UNIT);
     gl.uniform1i(uniform('u_judge'), JUDGE_UNIT);
-    gl.uniform1f(uniform('u_flip'), view.upsideDown ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0 + JUDGE_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, judge);
     gl.activeTexture(gl.TEXTURE0);
@@ -257,9 +254,7 @@
       fix: uniform('u_fix'),
       target,
       fbo: gl.createFramebuffer(),
-      flip: uniform('u_flip'),
       all: uniform('u_all'),
-      view,
       newest,
       kept,
       judge,
@@ -320,9 +315,6 @@
     let frame = 0;
     let showing = 0;
     let maskedAt = 0;
-    let detecting = uniforms.view.upsideDown;
-    const detectFrom = performance.now();
-    const probe = new Uint8Array(16);
 
     const pass = (target: WebGLTexture, width: number, height: number, mode: number) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, uniforms.copy);
@@ -332,27 +324,8 @@
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
-    const useLegacy = () => {
-      gl.activeTexture(gl.TEXTURE0 + GAME_UNIT);
-      gl.deleteTexture(uniforms.view.texture);
-      uniforms.view = legacyView(gl);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1f(uniforms.flip, 0);
-    };
-
     const takeFrame = (w: number, h: number) => {
       pass(uniforms.newest, w, h, 2);
-      if (detecting) {
-        gl.readPixels(Math.floor(w / 2), Math.floor(h / 2), 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, probe);
-        if (!isPlaceholder(probe)) detecting = false;
-        else if (performance.now() - detectFrom > DETECT_MS) {
-          detecting = false;
-          useLegacy();
-          pass(uniforms.newest, w, h, 2);
-        }
-      }
       gl.activeTexture(gl.TEXTURE0 + JUDGE_UNIT);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
