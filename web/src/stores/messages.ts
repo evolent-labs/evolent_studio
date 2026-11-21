@@ -10,6 +10,7 @@ import { session } from './session.svelte';
 import { shot } from './shot.svelte';
 import { studio } from './studio.svelte';
 import { keyOf } from './subjects';
+import { preview } from '../lib/look';
 import type { Picture } from './types';
 import { uploads } from './uploads.svelte';
 
@@ -105,12 +106,16 @@ const HANDLERS: { [Type in NuiMessage['type']]: (message: MessageOf<Type>) => vo
     studio.name = studio.model;
     studio.carError = '';
     shot.test = null;
+    preview.seen = null;
+    preview.since = performance.now();
   },
   subject(message) {
     studio.kind = message.kind || 'prop';
     studio.name = message.name || '';
     studio.carError = '';
     shot.test = null;
+    preview.seen = null;
+    preview.since = performance.now();
   },
   images(message) {
     props.list = message.props || [];

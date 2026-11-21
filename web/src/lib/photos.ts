@@ -22,6 +22,7 @@ import {
   reflectFade,
   reflectStart,
   onFloor,
+  preview,
   type Look,
   type Point,
   type Rect,
@@ -1200,6 +1201,8 @@ export function listenForJobs() {
         ? keepImage(request.shots, request.width, model)
         : cutImage(request.shots, request.width, model, request.box, request.foot, request.limit, request.crop === true, request.grounded !== false);
       job = cutting.then((image) => ({ image }));
+    } else if (request.action === 'seen') {
+      job = Promise.resolve({ seen: preview.seen });
     } else if (request.action === 'paint') {
       job = paint(request.key, request.layers, request.primary, request.secondary).then(({ image }) => ({ image }));
     }

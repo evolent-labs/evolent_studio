@@ -13,6 +13,7 @@ local BOX_MARGIN = 0.01
 local BOX_RESEND_MS = 500
 local BOX_CHANGED = 0.00002
 local CAPTURE_FILL = 0.9
+local SEEN_MARGIN = 0.04
 local MIN_FOV = 1.0
 local FOOT_WIDTH = 0.94
 local FOOT_CORNER_SHARE = 0.15
@@ -390,6 +391,18 @@ function camera.fillScreen(session, from, to, fov)
         return fov
     end
 
+    local seen = session.camera.seen
+
+    if seen then
+        local width, height = box[3] - box[1], box[4] - box[2]
+        box = {
+            box[1] + seen[1] * width,
+            box[2] + seen[2] * height,
+            box[1] + seen[3] * width,
+            box[2] + seen[4] * height,
+        }
+    end
+
     local reach = math.max(0.5 - box[1], 0.5 - box[2], box[3] - 0.5, box[4] - 0.5)
     local zoom = reach / (CAPTURE_FILL / 2)
 
@@ -398,6 +411,31 @@ function camera.fillScreen(session, from, to, fov)
     end
 
     return math.max(MIN_FOV, math.deg(2.0 * math.atan(zoom * math.tan(math.rad(fov / 2)))))
+end
+
+---The part of the subject box the page saw drawn, with a margin, as fractions of the box; nil when the answer is no use.
+---@param reply? table
+---@return number[]?
+function camera.seenPart(reply)
+    local part = type(reply) == 'table' and reply.ok and reply.seen
+
+    if type(part) ~= 'table' or #part ~= 4 then
+        return nil
+    end
+
+    local x0, y0 = tonumber(part[1]), tonumber(part[2])
+    local x1, y1 = tonumber(part[3]), tonumber(part[4])
+
+    if not x0 or not y0 or not x1 or not y1 or x1 - x0 < 0.05 or y1 - y0 < 0.05 then
+        return nil
+    end
+
+    return {
+        math.max(0.0, x0 - SEEN_MARGIN),
+        math.max(0.0, y0 - SEEN_MARGIN),
+        math.min(1.0, x1 + SEEN_MARGIN),
+        math.min(1.0, y1 + SEEN_MARGIN),
+    }
 end
 
 function camera.sendBox(session, box, footprint)

@@ -724,6 +724,8 @@ export const preview = {
   foot: null as number[][] | null,
   held: false,
   grounded: true,
+  seen: null as number[] | null,
+  since: 0,
 };
 
 export function subjectRect(look: Look | undefined, seen: Rect, boxed: Rect | null, crop?: boolean): Rect {

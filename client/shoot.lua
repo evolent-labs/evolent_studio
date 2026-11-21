@@ -1,3 +1,4 @@
+local camera = require 'client.camera'
 local car = require 'client.car'
 local config = require 'config'
 local nui = require 'client.nui'
@@ -115,14 +116,18 @@ end
 ---Takes the shots behind a still picture of the studio as it stood, so nobody sees the backdrop flip or the subject
 ---jump to the middle of the screen. Hands back where the subject stood in the shots, before the camera goes back.
 local function takeShotsUnseen(session, subject, model, resource, steps, onLayer, plan, kind)
+    local seen = session.car.kind == 'clothing' and nui.requestFromPage({ action = 'seen' })
+
     nui.holdStill(true)
     nui.send('shooting', { on = true, layer = 1, steps = steps, model = model, kind = kind })
     Wait(STILL_COPY_MS)
 
+    session.camera.seen = camera.seenPart(seen)
     session.isShooting = true
     local shots, problem = takeShots(session, subject, model, resource, steps, onLayer, plan, kind)
     local framed = { box = session.camera.box, foot = session.camera.footprint }
     session.isShooting = false
+    session.camera.seen = nil
     session.scene.backdrop = nil
     session.camera.skipSmoothing = true
     ClearHdArea()

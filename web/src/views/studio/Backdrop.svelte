@@ -165,6 +165,7 @@
   const LONGEST_STEP_MS = 100;
   const BAD_EDGE = 0.5;
   const MASK_EVERY_MS = 250;
+  const SETTLED_MS = 800;
   const GAME_UNIT = 8;
   const PREV_UNIT = 9;
   const JUDGE_UNIT = 10;
@@ -351,6 +352,19 @@
     let fitScale = 0;
     let eased: Rect | null = null;
     let easedAt = 0;
+
+    const partOf = (rect: Rect, box: number[], w: number, h: number) => {
+      const bw = box[2] - box[0];
+      const bh = box[3] - box[1];
+      if (bw <= 0 || bh <= 0) return null;
+      const clamp = (value: number) => Math.max(0, Math.min(1, value));
+      return [
+        clamp((rect.x / w - box[0]) / bw),
+        clamp((rect.y / h - box[1]) / bh),
+        clamp(((rect.x + rect.w) / w - box[0]) / bw),
+        clamp(((rect.y + rect.h) / h - box[1]) / bh),
+      ];
+    };
 
     const ease = (goal: Rect) => {
       const now = performance.now();
@@ -622,6 +636,7 @@
       if (found && found !== 'skip' && found !== 'bad') {
         looked = true;
         car = subjectRect(look, found, preview.hasBox ? boxRect(preview.only, w, h) : null, preview.crop);
+        preview.seen = preview.hasBox && now - preview.since > SETTLED_MS ? partOf(found, preview.only, w, h) : null;
       }
 
       if (car) {
@@ -697,6 +712,7 @@
       preview.on = false;
       preview.frame = null;
       preview.game = null;
+      preview.seen = null;
       preview.boxes = [];
       preview.carAt = () => false;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
