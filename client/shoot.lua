@@ -272,6 +272,7 @@ function shoot.shootImage(session, key, onLayer)
         scene = isOnLocation,
         model = key,
         crop = session.car.crop,
+        grounded = session.car.grounded ~= false,
         box = framed.box,
         foot = framed.foot,
         limit = config.MaxLayerKB,

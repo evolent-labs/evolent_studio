@@ -21,6 +21,7 @@ import {
   reflectAt,
   reflectFade,
   reflectStart,
+  onFloor,
   type Look,
   type Point,
   type Rect,
@@ -985,7 +986,16 @@ async function onForm(piece: Mask, worn: Uint8ClampedArray, formShot: string, fo
   return { image: await load(form.canvas.toDataURL('image/png')), mask };
 }
 
-async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: number[], foot?: number[][], limit?: number, crop?: boolean) {
+async function cutImage(
+  shots: ImageShots,
+  maxWidth: number,
+  key: string,
+  box?: number[],
+  foot?: number[][],
+  limit?: number,
+  crop?: boolean,
+  grounded = true,
+) {
   if (!shots.white) throw new Error('The white backdrop shot is missing');
 
   const [worn, white] = await Promise.all([load(shots.black), load(shots.white)]);
@@ -1021,7 +1031,7 @@ async function cutImage(shots: ImageShots, maxWidth: number, key: string, box?: 
   if (!look || plain(look)) return finish(cutout, fix, look, limit);
 
   const scene = { car: subject, layout, name: chosen?.name || nameIn(key), model: nameIn(key), foot, width, height, limit };
-  const [webp] = await composeOutput([cutout], look, scene, fix);
+  const [webp] = await composeOutput([cutout], onFloor(look, grounded), scene, fix);
 
   return webp;
 }
@@ -1186,7 +1196,7 @@ export function listenForJobs() {
     } else if (request.action === 'cutImage') {
       const cutting = request.scene
         ? keepImage(request.shots, request.width, model)
-        : cutImage(request.shots, request.width, model, request.box, request.foot, request.limit, request.crop === true);
+        : cutImage(request.shots, request.width, model, request.box, request.foot, request.limit, request.crop === true, request.grounded !== false);
       job = cutting.then((image) => ({ image }));
     } else if (request.action === 'paint') {
       job = paint(request.key, request.layers, request.primary, request.secondary).then(({ image }) => ({ image }));

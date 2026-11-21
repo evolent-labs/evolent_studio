@@ -79,7 +79,7 @@ function prop.spawn(session, model)
     FreezeEntityPosition(object, true)
     SetEntityCollision(object, false, false)
 
-    car.swap(session, object, { kind = 'prop', name = model, hash = hash, turn = FRONT_TURN })
+    car.swap(session, object, { kind = 'prop', name = model, hash = hash, turn = FRONT_TURN, grounded = true })
     nui.send('subject', { kind = 'prop', name = model })
 
     return object

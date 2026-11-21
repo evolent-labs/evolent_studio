@@ -540,6 +540,8 @@ function outfit.spawn(session, name)
 
     local isHeadPiece = category.on == 'head'
     local hidesRealHead = form ~= nil and #parts > 0 and not isHeadPiece
+    local reachesFloor = category.region == 'feet' or category.region == 'legs'
+    local grounded = form == config.Clothes.Mannequin.Forms.full and reachesFloor
 
     car.swap(session, ped, {
         kind = 'clothing',
@@ -556,6 +558,7 @@ function outfit.spawn(session, name)
         isCutFromBare = alone ~= nil or bareHidesForms == true or category.bare == true and wornBy == 'item',
         bareHidesForms = bareHidesForms == true,
         hidesRealHead = hidesRealHead,
+        grounded = grounded,
         isSunless = isHeadPiece and (alone ~= nil or category.bare == true and wornBy == 'item'),
         coversPreview = wornBy == 'item' and category.bare == true and not isHeadPiece,
         formAlone = alone,
