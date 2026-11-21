@@ -156,6 +156,25 @@ class Studio {
     this.sendSettings();
   }
 
+  #orbitPending = false;
+
+  orbit(rot: number, height: number) {
+    if (this.locked) return;
+
+    this.remember('height,rot');
+    this.settings.rot = rot;
+    this.settings.height = height;
+    this.angle = null;
+    this.saved = false;
+    if (this.#orbitPending) return;
+
+    this.#orbitPending = true;
+    requestAnimationFrame(() => {
+      this.#orbitPending = false;
+      nui('orbit', { rot: this.settings.rot, height: this.settings.height });
+    });
+  }
+
   pickAngle(key: string, rot: number, height: number) {
     if (this.locked) return;
 

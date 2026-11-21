@@ -242,7 +242,7 @@
 
     const rot = Math.round(drag.rot * 10) / 10;
     const height = Math.round(drag.height * 10) / 10;
-    if (rot !== studio.settings.rot || height !== studio.settings.height) studio.change({ rot, height });
+    if (rot !== studio.settings.rot || height !== studio.settings.height) studio.orbit(rot, height);
   }
 
   function up(event: PointerEvent) {
@@ -259,6 +259,7 @@
     dragMode = null;
     preview.held = false;
     studio.guideX = studio.guideY = false;
+    if (ended?.mode === 'orbit') studio.sendSettings();
 
     if (!ended || !inStudio || ended.mode === 'text') return;
     if (Math.hypot(event.clientX - ended.startX, event.clientY - ended.startY) > 4) return;

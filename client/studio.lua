@@ -77,6 +77,7 @@ local function newSession(data, ped)
             coversPreview = false,
             bareHidesForms = false,
             hidesRealHead = false,
+            grounded = true,
             spawnCount = 0,
             isAircraft = false,
             pose = nil,
@@ -561,6 +562,16 @@ nui.onStudioAction('settings', function(session, data)
     elseif settings.mannequinColour ~= before.mannequinColour and session.car.attached then
         mannequin.paint(settings.mannequinColour)
     end
+end)
+
+nui.onStudioAction('orbit', function(session, data)
+    if state.isLocked(session) then
+        return
+    end
+
+    local settings = session.settings
+    settings.rot = util.clamp(data.rot, -180, 180, settings.rot, 0.1)
+    settings.height = util.clamp(data.height, -10, 45, settings.height, 0.1)
 end)
 
 nui.onStudioAction('colours', function(session, data)

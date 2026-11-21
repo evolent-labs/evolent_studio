@@ -542,6 +542,7 @@ export function drawShadow(
 
 export const reflectFade = (car: Rect, look: Look) => car.h * (0.12 + ((look.reflectReach ?? 45) / 100) * 0.68);
 export const reflectStart = (look: Look) => (look.reflect / 100) * 0.55;
+export const onFloor = (look: Look, grounded: boolean): Look => (grounded ? look : { ...look, reflect: 0, shadow: 0 });
 export const reflectAt = (distance: number) => Math.pow(Math.max(0, 1 - distance), 1.6);
 
 export function fill(item: Text, name: string, model: string) {
@@ -722,6 +723,7 @@ export const preview = {
   crop: false,
   foot: null as number[][] | null,
   held: false,
+  grounded: true,
 };
 
 export function subjectRect(look: Look | undefined, seen: Rect, boxed: Rect | null, crop?: boolean): Rect {
@@ -865,6 +867,7 @@ if (typeof window !== 'undefined') {
       preview.only = data.box.map(Number);
       preview.hasBox = true;
       preview.crop = data.crop === true;
+      preview.grounded = data.grounded !== false;
       preview.foot = Array.isArray(data.foot) && data.foot.length > 2 ? data.foot : null;
     }
   });
