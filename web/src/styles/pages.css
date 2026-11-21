@@ -339,7 +339,7 @@ button.pg-tile.on {
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--base-100);
+  background: radial-gradient(ellipse at 50% 45%, var(--base-300), var(--base-100) 72%);
 }
 
 .pg-well .pg-thumb {

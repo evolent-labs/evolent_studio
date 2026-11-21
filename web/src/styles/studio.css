@@ -1338,7 +1338,9 @@
 }
 
 .tiles.faces .tname {
+  padding: 5px 0 6px;
   font-size: 10.5px;
+  letter-spacing: -0.01em;
 }
 
 .usual {
@@ -1349,4 +1351,9 @@
   border-radius: 50%;
   background: var(--dim);
   vertical-align: 2px;
+}
+
+.inspector .head .tools {
+  align-self: flex-end;
+  margin-bottom: 8px;
 }

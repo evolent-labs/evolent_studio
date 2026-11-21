@@ -23,7 +23,7 @@
           <path d={FACES[expression] || FACES.neutral}></path>
         </svg>
       </span>
-      <span class="tname">{label(expression)}{#if expression === DEFAULTS.expression}<i class="usual" title="Default"></i>{/if}</span>
+      <span class="tname" title={expression === DEFAULTS.expression ? 'Default' : undefined}>{label(expression)}</span>
     </button>
   {/each}
 </div>

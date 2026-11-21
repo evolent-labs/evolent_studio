@@ -20,7 +20,7 @@ export const FORM_NAMES: Record<string, string> = {
   auto: 'Auto',
   full: 'Full body',
   torso: 'Torso',
-  torsoHead: 'Torso with head',
+  torsoHead: 'Upper body',
   legs: 'Legs',
   head: 'Head',
   arm: 'Arm',
