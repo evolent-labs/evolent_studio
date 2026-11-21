@@ -206,7 +206,7 @@ return {
         ExpressionOrder = { 'neutral', 'happy', 'angry', 'serious', 'pained' },
         Expressions = {
             neutral = 'pose_normal_1',
-            happy = 'pose_happy_1',
+            happy = 'mood_happy_1',
             angry = 'pose_angry_1',
             serious = 'pose_aiming_1',
             pained = 'pose_injured_1',

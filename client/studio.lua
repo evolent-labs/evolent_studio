@@ -77,7 +77,6 @@ local function newSession(data, ped)
             coversPreview = false,
             bareHidesForms = false,
             hidesRealHead = false,
-            hidesFaceInView = false,
             grounded = true,
             spawnCount = 0,
             isAircraft = false,
