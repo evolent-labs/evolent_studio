@@ -49,6 +49,12 @@ end
 local pendingScreenshot = {}
 
 local function takeScreenshot(resource)
+    local grabbed = nui.requestFromPage({ action = 'grab' })
+
+    if type(grabbed) == 'table' and grabbed.ok and type(grabbed.image) == 'string' then
+        return grabbed.image
+    end
+
     local reply = util.expectReply(pendingScreenshot, 'shot', SCREENSHOT_TIMEOUT_MS, nil)
 
     exports[resource]:requestScreenshot({ encoding = 'png' }, function(image)

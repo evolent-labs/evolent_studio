@@ -2,9 +2,9 @@ import type { Img, Text } from '../lib/look';
 import type { Queue, Settings } from './types';
 
 export const ANGLES = [
-  ['front34', 'Front ¾', 35, 8],
+  ['front34', 'Front corner', 35, 8],
   ['side', 'Side', 90, 2],
-  ['rear34', 'Rear ¾', 145, 8],
+  ['rear34', 'Rear corner', 145, 8],
   ['front', 'Front', 0, 4],
   ['rear', 'Rear', 180, 4],
   ['high', 'High', 35, 35],

@@ -77,7 +77,49 @@ function hold() {
   timer = window.setTimeout(drop, LONGEST_MS);
 }
 
+const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+
+export async function grabGame() {
+  still = still || make();
+  if (!still) throw new Error('The game picture is not available');
+
+  await nextFrame();
+
+  const { gl, texture } = still;
+  const w = innerWidth;
+  const h = innerHeight;
+  const target = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, target);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.viewport(0, 0, w, h);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  const raw = new Uint8Array(w * h * 4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fbo);
+  gl.deleteTexture(target);
+  gl.viewport(0, 0, still.canvas.width, still.canvas.height);
+
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const context = out.getContext('2d')!;
+  const image = context.createImageData(w, h);
+  const row = w * 4;
+  for (let y = 0; y < h; y++) image.data.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+  context.putImageData(image, 0, 0);
+
+  return out.toDataURL('image/png');
+}
+
 export function listenForStill() {
+  if (!still) still = make();
+
   addEventListener('message', (event) => {
     const data = event.data;
     if (!data || typeof data !== 'object' || typeof data.still !== 'boolean') return;
