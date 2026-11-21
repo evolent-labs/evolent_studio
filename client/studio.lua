@@ -75,6 +75,7 @@ local function newSession(data, ped)
             isCutFromBare = false,
             isSunless = false,
             coversPreview = false,
+            bareHidesForms = false,
             spawnCount = 0,
             isAircraft = false,
             pose = nil,

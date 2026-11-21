@@ -21,6 +21,7 @@ local COUNT_DEPTH = 20.0
 local HIDDEN = -1
 local FACE_CLIP = 'pose_normal_1'
 local STILL_FACE_CLIP = 'mood_sleeping_1'
+local FORM_FACE_CLIP = 'mood_normal_1'
 local HEAD = 0
 local ARMS = 3
 local COVER_SEGMENTS = 12
@@ -484,7 +485,9 @@ function outfit.spawn(session, name)
 
     local coversHead = dress(ped, look, category, piece, wornBy, form, variant)
 
-    if category.bare == true and wornBy == 'item' then
+    if form then
+        SetFacialIdleAnimOverride(ped, FORM_FACE_CLIP, nil)
+    elseif category.bare == true and wornBy == 'item' then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
     elseif wornBy == 'person' then
         SetFacialIdleAnimOverride(ped, config.Clothes.Expressions[session.settings.expression] or FACE_CLIP, nil)
@@ -511,7 +514,7 @@ function outfit.spawn(session, name)
 
     local parts
     local headAlone = form and category.bare == true and mannequin.headAlone(form) or nil
-    local alone
+    local alone, bareHidesForms
 
     if form then
         parts, problem = mannequin.attach(ped, piece.gender, mannequin.partsOf(form, category, variant), false)
@@ -526,7 +529,7 @@ function outfit.spawn(session, name)
         if headAlone then
             alone = { headAlone }
         elseif form.covers and #parts > 0 then
-            alone = mannequin.partsOf(form, category, variant)
+            bareHidesForms = true
         end
     end
 
@@ -550,7 +553,8 @@ function outfit.spawn(session, name)
         covers = coversOf(look, category, wornBy, form, variant),
         piece = piece,
         attached = parts,
-        isCutFromBare = alone ~= nil or category.bare == true and wornBy == 'item',
+        isCutFromBare = alone ~= nil or bareHidesForms == true or category.bare == true and wornBy == 'item',
+        bareHidesForms = bareHidesForms == true,
         isSunless = isHeadPiece and (alone ~= nil or category.bare == true and wornBy == 'item'),
         coversPreview = wornBy == 'item' and category.bare == true and not isHeadPiece,
         formAlone = alone,
@@ -612,7 +616,8 @@ function outfit.showFormAlone(session, isAlone)
     return true
 end
 
----Puts the piece of the studio on the person or takes it off, for the shot that tells the piece from the head.
+---Puts the piece of the studio on the person or takes it off, for the shot that tells the piece from the head. Forms
+---that end below the real head are hidden with the piece, so only the head is left in that shot.
 ---@param session StudioSession
 ---@param isShown boolean
 function outfit.showPiece(session, isShown)
@@ -620,6 +625,14 @@ function outfit.showPiece(session, isShown)
 
     if not piece or not ped or not DoesEntityExist(ped) then
         return
+    end
+
+    if session.car.bareHidesForms then
+        for _, form in ipairs(session.car.attached or {}) do
+            if DoesEntityExist(form) then
+                SetEntityVisible(form, isShown, false)
+            end
+        end
     end
 
     if isShown then
