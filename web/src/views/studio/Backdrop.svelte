@@ -1,3 +1,7 @@
+<script module lang="ts">
+  let kept: { canvas: HTMLCanvasElement; gl: WebGLRenderingContext; uniforms: unknown } | null = null;
+</script>
+
 <script lang="ts">
   import '../../styles/studio.css';
   import { nameOf, shot, studio } from '../../stores';
@@ -28,6 +32,7 @@
   } from '../../lib/look';
 
   let { area }: { area: Rect } = $props();
+  let host: HTMLDivElement;
   let canvas: HTMLCanvasElement;
 
   const VERTEX = `attribute vec2 a_position; attribute vec2 a_texcoord; varying vec2 uv;
@@ -282,9 +287,14 @@
   if (typeof document !== 'undefined') document.fonts.addEventListener('loadingdone', () => fontsLoaded++);
 
   $effect(() => {
-    const gl = canvas.getContext('webgl', { antialias: false, depth: false, stencil: false, alpha: false });
+    canvas = kept?.canvas ?? document.createElement('canvas');
+    canvas.className = 'backdrop';
+    canvas.width = 0;
+    host.appendChild(canvas);
+    const gl = kept?.gl ?? canvas.getContext('webgl', { antialias: false, depth: false, stencil: false, alpha: false });
     if (!gl) return;
-    const uniforms = setup(gl);
+    const uniforms = (kept?.uniforms as ReturnType<typeof setup>) ?? setup(gl);
+    kept = { canvas, gl, uniforms };
     const make = () => {
       const surface = document.createElement('canvas');
       return { canvas: surface, ctx: surface.getContext('2d')! };
@@ -725,9 +735,9 @@
       preview.seen = null;
       preview.boxes = [];
       preview.carAt = () => false;
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.remove();
     };
   });
 </script>
 
-<canvas bind:this={canvas} class="backdrop"></canvas>
+<div bind:this={host} class="backdrophost"></div>
