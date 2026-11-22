@@ -473,8 +473,8 @@ function iconLayout(frame: Rect, side: number): Layout {
   return { frame: grown, scale: side / room, outW: side, outH: side };
 }
 
-function layoutFor(car: Rect, look: Look | undefined, maxWidth: number): Layout {
-  const frame = frameFor(car, look || ({ frame: 'fit', carSize: 94 } as Look));
+function layoutFor(car: Rect, look: Look | undefined, maxWidth: number, isItem = false): Layout {
+  const frame = frameFor(car, look || ({ frame: 'fit', carSize: 94 } as Look), isItem);
 
   if (look?.frame === 'icon') return iconLayout(frame, maxWidth || 512);
 
@@ -1023,8 +1023,8 @@ async function cutImage(
   const boxed = boxRect(box, width, height);
   if (crop && boxed) keepInside(mask, boxed);
 
-  const subject = subjectRect(look, crop ? findCarBounds(mask, 'subject') : seen, boxed, false);
-  const layout = layoutFor(subject, look, maxWidth);
+  const subject = subjectRect(look, crop ? findCarBounds(mask, 'subject') : seen, boxed, false, true);
+  const layout = layoutFor(subject, look, maxWidth, true);
   const around = cropAround(union(subject, seen), width, height);
   const cutout = cutOut(image, mask, around, layout);
 

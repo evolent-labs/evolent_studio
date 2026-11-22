@@ -159,7 +159,7 @@ export function fitScale(frame: Rect, maxWidth: number) {
 
 export const hugs = (frame: string) => frame === 'fit' || frame === 'icon';
 
-export function frameFor(car: Rect, look: Look): Rect {
+export function frameFor(car: Rect, look: Look, isItem = false): Rect {
   const size = Math.max(0.3, Math.min(1.5, look.carSize / 100));
 
   if (look.frame === 'icon') {
@@ -177,7 +177,8 @@ export function frameFor(car: Rect, look: Look): Rect {
     look.frame === 'custom' ? [look.frameW || 800, look.frameH || 450] : (look.frame || '16:9').split(':').map(Number);
   const aspect = aspectW / aspectH;
 
-  let w = car.w / (size * Math.sqrt(Math.min(1, car.w / Math.max(1, car.h) / USUAL)));
+  const spread = isItem ? 1 : Math.sqrt(Math.min(1, car.w / Math.max(1, car.h) / USUAL));
+  let w = car.w / (size * spread);
   if (car.h > (w / aspect) * size) w = (car.h / size) * aspect;
 
   const h = w / aspect;
@@ -728,9 +729,9 @@ export const preview = {
   since: 0,
 };
 
-export function subjectRect(look: Look | undefined, seen: Rect, boxed: Rect | null, crop?: boolean): Rect {
+export function subjectRect(look: Look | undefined, seen: Rect, boxed: Rect | null, crop?: boolean, isItem = false): Rect {
   if (crop && boxed) return boxed;
-  if (!boxed || !look || look.frame === 'icon' || look.frame === 'fit') return seen;
+  if (isItem || !boxed || !look || look.frame === 'icon' || look.frame === 'fit') return seen;
 
   return { x: seen.x, y: boxed.y, w: seen.w, h: boxed.h };
 }

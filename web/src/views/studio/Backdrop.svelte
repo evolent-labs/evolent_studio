@@ -655,12 +655,12 @@
 
       if (found && found !== 'skip' && found !== 'bad') {
         looked = true;
-        car = subjectRect(look, found, preview.hasBox ? boxRect(preview.only, w, h) : null, preview.crop);
+        car = subjectRect(look, found, preview.hasBox ? boxRect(preview.only, w, h) : null, preview.crop, studio.kind !== 'vehicle');
         preview.seen = preview.hasBox && now - preview.since > SETTLED_MS ? partOf(found, preview.only, w, h) : null;
       }
 
       if (car) {
-        const gameFrame = ease(frameFor(car, look));
+        const gameFrame = ease(frameFor(car, look, studio.kind !== 'vehicle'));
         let shownW: number;
         let shownH: number;
 
