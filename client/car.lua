@@ -555,6 +555,7 @@ function car.spawn(session, model)
     end
 
     if state.isStale(session) then
+        SetModelAsNoLongerNeeded(hash)
         return nil, 'The menu was closed'
     end
 
