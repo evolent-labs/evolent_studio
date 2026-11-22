@@ -130,7 +130,13 @@ local function takeShotsUnseen(session, subject, model, resource, steps, onLayer
 
     session.camera.seen = camera.seenPart(seen)
     session.isShooting = true
-    local shots, problem = takeShots(session, subject, model, resource, steps, onLayer, plan, kind)
+    local ran, shots, problem = pcall(takeShots, session, subject, model, resource, steps, onLayer, plan, kind)
+
+    if not ran then
+        lib.print.error(('photo of %s failed: %s'):format(model, tostring(shots)))
+        shots, problem = nil, 'Something went wrong, see the F8 console'
+    end
+
     local framed = { box = session.camera.box, foot = session.camera.footprint }
     session.isShooting = false
     session.camera.seen = nil
@@ -176,6 +182,7 @@ function shoot.shoot(session, model, onLayer)
     local steps = studioSettings.isOnLocation(session.settings) and PAINT_SHOTS or #SHOTS
 
     local shots, shotProblem, framed = takeShotsUnseen(session, vehicle, model, resource, steps, onLayer)
+    car.paintPreview(session)
     showStudioAgain()
 
     if not shots then
@@ -186,7 +193,6 @@ function shoot.shoot(session, model, onLayer)
         return nil, shotProblem
     end
 
-    car.paintPreview(session)
     nui.send('shooting', { on = true, layer = steps + 1, steps = steps, model = model })
 
     local result = nui.requestFromPage({
