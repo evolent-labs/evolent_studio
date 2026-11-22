@@ -55,7 +55,7 @@ export type Queue = {
   failed: { id: string; error: string }[];
 };
 export type Place = 'green' | 'here' | 'garage' | 'saved';
-export type WornBy = 'person' | 'item' | 'mannequin';
+export type WornBy = 'person' | 'item';
 export type BodyPart = 'head' | 'torso' | 'legs' | 'feet' | 'wrist';
 export type MannequinForm = { id: string; carries: BodyPart[] };
 export type Mannequin = {

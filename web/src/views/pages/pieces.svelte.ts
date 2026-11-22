@@ -1,9 +1,5 @@
 import {
-  bodyPartOf,
   clothes,
-  formFor,
-  formKey,
-  formName,
   go,
   parseClothing,
   queue,
@@ -72,13 +68,6 @@ class ClothesView {
 
   textureTotal = $derived(clothes.textures.reduce((sum, textures) => sum + textures, 0));
   wornBy = $derived(WORN_BY.find(([id]) => id === studio.settings.wornBy)?.[1] || '');
-  form = $derived.by(() => {
-    if (studio.settings.wornBy !== 'mannequin') return '';
-
-    const part = bodyPartOf(clothes.category.isProp, clothes.category.slot);
-    const picked = formFor(studio.settings[formKey(clothes.gender)], part).form;
-    return picked ? formName(picked.id) : '';
-  });
 
   get categories() {
     return CATEGORIES;

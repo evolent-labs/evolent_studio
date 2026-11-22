@@ -108,7 +108,6 @@
         <span class="pg-optlabel">Worn by</span>
         <div class="pg-pair">
           <span class="chip">{clothesView.wornBy}</span>
-          {#if clothesView.form}<span class="chip">{clothesView.form}</span>{/if}
           <button type="button" class="second pg-small" title="Opens the Clothes layer of the Studio" onclick={() => clothesView.openLayer()}>Change</button>
         </div>
       </div>
