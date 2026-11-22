@@ -422,9 +422,12 @@ button.pg-tile.on {
 
 .pg-tname {
   min-width: 0;
+  min-height: 36px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;

@@ -1160,7 +1160,7 @@ export function layersFor(model: string, version?: number) {
   if (!job) {
     job = nui<{ layers?: Layers }>('layers', { model, version }, 60000).then((reply) => reply?.layers || null);
     fetched.set(key, job);
-    job.then((found) => found || fetched.delete(key));
+    job.then((found) => found || fetched.delete(key), () => fetched.delete(key));
   }
 
   return job;

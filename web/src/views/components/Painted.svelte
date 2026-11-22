@@ -26,15 +26,30 @@
     const secondary = gallery.secondary;
     let live = true;
 
-    layersFor(model, version).then(async (layers) => {
-      if (!layers || !live) return;
+    const load = async (tries: number): Promise<void> => {
+      try {
+        const layers = await layersFor(model, version);
+        if (!live) return;
 
-      const done = await paint(`${model}:${version ?? 0}`, layers, primary, secondary);
-      if (!live) return;
+        if (layers) {
+          const done = await paint(`${model}:${version ?? 0}`, layers, primary, secondary);
+          if (!live) return;
 
-      image = done.image;
-      onsize?.(done.width, done.height);
-    });
+          image = done.image;
+          onsize?.(done.width, done.height);
+          return;
+        }
+      } catch {
+        if (!live) return;
+      }
+
+      if (tries > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (live) return load(tries - 1);
+      }
+    };
+
+    load(3);
 
     return () => (live = false);
   });

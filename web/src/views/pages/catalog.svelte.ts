@@ -169,6 +169,15 @@ class VehicleCatalog extends Catalog {
   get empty(): EmptyState | null {
     if (fleet.loading || fleet.rows.length) return null;
 
+    if (fleet.search.trim() && fleet.filter !== 'all') {
+      return {
+        title: `No vehicles in this list match "${fleet.search}"`,
+        text: 'It may be in another list. Search every vehicle to find it.',
+        action: 'Search all vehicles',
+        run: () => (fleet.filter = 'all'),
+      };
+    }
+
     if (fleet.search.trim()) {
       return {
         title: `No vehicles match "${fleet.search}"`,
