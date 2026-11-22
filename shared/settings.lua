@@ -39,6 +39,28 @@ studioSettings.EXPRESSIONS = setOf({ 'neutral', 'happy', 'angry', 'serious', 'pa
 
 local clamp = util.clamp
 local FORM_NAME_LENGTH = 24
+local HAIR_MOST = 255
+local HAIR_COLOUR_MOST = 63
+
+local skinIds = {}
+
+for _, skin in ipairs(config.Clothes.Skins or {}) do
+    skinIds[#skinIds + 1] = skin.id
+end
+
+studioSettings.SKINS = setOf(skinIds)
+
+local function looksOf(gender)
+    local look = config.Clothes[gender] or {}
+    local base = look.Base or {}
+
+    return {
+        faceMost = math.max(0, #(look.Faces or {}) - 1),
+        hair = math.floor(tonumber(base[2]) or 0),
+    }
+end
+
+local LOOKS = { Male = looksOf('Male'), Female = looksOf('Female') }
 
 local function oneOf(value, allowed, fallback)
     if allowed[value] then
@@ -198,6 +220,14 @@ function studioSettings.sanitize(input, fallback)
         mannequinFormMale = formName(input.mannequinFormMale),
         mannequinFormFemale = formName(input.mannequinFormFemale),
         expression = oneOf(input.expression, studioSettings.EXPRESSIONS, 'neutral'),
+        personSkinMale = oneOf(input.personSkinMale, studioSettings.SKINS, skinIds[1] or 'light'),
+        personSkinFemale = oneOf(input.personSkinFemale, studioSettings.SKINS, skinIds[1] or 'light'),
+        personFaceMale = clamp(input.personFaceMale, 0, LOOKS.Male.faceMost, 0),
+        personFaceFemale = clamp(input.personFaceFemale, 0, LOOKS.Female.faceMost, 0),
+        personHairMale = clamp(input.personHairMale, -1, HAIR_MOST, LOOKS.Male.hair),
+        personHairFemale = clamp(input.personHairFemale, -1, HAIR_MOST, LOOKS.Female.hair),
+        personHairColourMale = clamp(input.personHairColourMale, 0, HAIR_COLOUR_MOST, 0),
+        personHairColourFemale = clamp(input.personHairColourFemale, 0, HAIR_COLOUR_MOST, 0),
 
         width = studioSettings.WIDTHS[width] and width or fallback.width or 800,
         frame = oneOf(input.frame, studioSettings.FRAMES, 'fit'),

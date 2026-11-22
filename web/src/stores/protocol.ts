@@ -1,5 +1,6 @@
 import type {
   Mannequin,
+  PersonChoices,
   Block,
   CameraPreset,
   Garage,
@@ -28,6 +29,7 @@ export type OpenMessage = {
   cameras?: Record<string, CameraPreset>;
   mannequin?: Partial<Mannequin>;
   expressions?: string[];
+  person?: Partial<PersonChoices>;
   upload?: Upload;
   queue?: Queue | null;
 };

@@ -33,6 +33,7 @@ return {
         Male = {
             Model = 'mp_m_freemode_01',
             Face = 0,
+            Faces = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 42, 43, 44 },
             Pose = { dict = 'move_m@generic', clip = 'idle' },
             Mannequin = {
                 NeckCap = 0.562,
@@ -62,6 +63,7 @@ return {
         Female = {
             Model = 'mp_f_freemode_01',
             Face = 21,
+            Faces = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 45 },
             Pose = { dict = 'move_f@generic', clip = 'idle' },
             Mannequin = {
                 NeckCap = 0.561,
@@ -202,6 +204,17 @@ return {
                 collar = { From = 'HeadCut', Rise = -0.16, Width = 0.22, Depth = 0.22, Middle = 'HeadMiddle' },
             },
         },
+
+        Skins = {
+            { id = 'light', name = 'Light', colour = '#e3ad96', male = { 0, 0, 0.0 }, female = { 21, 21, 0.0 } },
+            { id = 'fair', name = 'Fair', colour = '#d8a283', male = { 0, 6, 0.5 }, female = { 21, 27, 0.5 } },
+            { id = 'golden', name = 'Golden', colour = '#cd9671', male = { 6, 6, 0.0 }, female = { 27, 27, 0.0 } },
+            { id = 'olive', name = 'Olive', colour = '#b37b63', male = { 4, 4, 0.0 }, female = { 25, 25, 0.0 } },
+            { id = 'brown', name = 'Brown', colour = '#a5684e', male = { 8, 8, 0.0 }, female = { 29, 29, 0.0 } },
+            { id = 'deep', name = 'Deep', colour = '#87583f', male = { 8, 2, 0.5 }, female = { 29, 23, 0.5 } },
+            { id = 'dark', name = 'Dark', colour = '#69463e', male = { 2, 2, 0.0 }, female = { 23, 23, 0.0 } },
+        },
+        HairColours = { 0, 4, 6, 8, 11, 14, 18, 22, 27, 29 },
 
         ExpressionOrder = { 'neutral', 'happy', 'angry', 'serious', 'pained' },
         Expressions = {

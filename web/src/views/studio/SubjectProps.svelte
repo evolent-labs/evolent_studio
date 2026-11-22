@@ -25,6 +25,7 @@
   import Dropdown from '../components/Dropdown.svelte';
   import WornBy from '../components/WornBy.svelte';
   import Expressions from './Expressions.svelte';
+  import PersonLook from './PersonLook.svelte';
 
   const KINDS: SubjectKind[] = ['vehicle', 'prop', 'clothing'];
 
@@ -193,6 +194,9 @@
   <span class="plab">Worn by<em class="scope">All clothes photos</em></span>
   <WornBy />
   <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
+  {#if settings.wornBy === 'person'}
+    <PersonLook gender={piece.gender} />
+  {/if}
   {#if settings.wornBy === 'person' && session.expressions.length}
     <span class="plab">Expression<em class="scope">All clothes photos</em></span>
     <Expressions />

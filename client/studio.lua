@@ -24,7 +24,20 @@ local PLACE_LOAD_TIMEOUT_MS = 5000
 local COLLISION_TIMEOUT_MS = 5000
 local PANEL_OFFSET = { x = 0.288, y = 0.0, scale = 1.7 }
 local SHOOTING_LOD_SCALE = 1.0
-local WORN_KEYS = { 'wornBy', 'mannequinFormMale', 'mannequinFormFemale', 'expression' }
+local WORN_KEYS = {
+    'wornBy',
+    'mannequinFormMale',
+    'mannequinFormFemale',
+    'expression',
+    'personSkinMale',
+    'personSkinFemale',
+    'personFaceMale',
+    'personFaceFemale',
+    'personHairMale',
+    'personHairFemale',
+    'personHairColourMale',
+    'personHairColourFemale',
+}
 local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower' }
 local BACKDROP_COLOURS = {
     green = { 0, 255, 0 },
@@ -436,6 +449,7 @@ net.on('open', function(data)
         cameras = session.cameras,
         mannequin = mannequin.view(),
         expressions = config.Clothes.ExpressionOrder,
+        person = outfit.personView(),
         images = data.images,
         upload = data.upload,
     })

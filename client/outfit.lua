@@ -22,6 +22,7 @@ local HIDDEN = -1
 local FACE_CLIP = 'pose_normal_1'
 local STILL_FACE_CLIP = 'mood_sleeping_1'
 local HEAD = 0
+local HAIR = 2
 local ARMS = 3
 local COVER_SEGMENTS = 12
 local COVER_RINGS = 6
@@ -243,11 +244,61 @@ local function whyNotWearable(ped, piece)
     end
 end
 
-local function blendFace(ped, look)
-    local face = math.floor(tonumber(look.Face) or 0)
+local function skinOf(id)
+    for _, skin in ipairs(config.Clothes.Skins or {}) do
+        if skin.id == id then
+            return skin
+        end
+    end
+end
 
-    SetPedHeadBlendData(ped, face, face, 0, face, face, 0, 0.0, 0.0, 0.0, false)
+---The look the studio person gets for a gender: face, skin, hair and hair colour from the saved settings.
+---@param session StudioSession
+---@param gender string
+---@return table
+local function personOf(session, gender)
+    local suffix = gender == 'female' and 'Female' or 'Male'
+    local settings = session.settings
+
+    return {
+        face = settings['personFace' .. suffix],
+        skin = skinOf(settings['personSkin' .. suffix]),
+        hair = settings['personHair' .. suffix],
+        hairColour = settings['personHairColour' .. suffix],
+    }
+end
+
+local function blendFace(ped, look, gender, person)
+    local face = math.floor(tonumber(look.Face) or 0)
+    local skinFirst, skinSecond, skinMix = face, face, 0.0
+
+    if person then
+        face = math.floor(tonumber(look.Faces and look.Faces[(tonumber(person.face) or 0) + 1]) or face)
+        skinFirst, skinSecond, skinMix = face, face, 0.0
+
+        local tone = person.skin and person.skin[gender]
+
+        if type(tone) == 'table' then
+            skinFirst = math.floor(tonumber(tone[1]) or face)
+            skinSecond = math.floor(tonumber(tone[2]) or skinFirst)
+            skinMix = util.clamp(tone[3], 0.0, 1.0, 0.0, 0.01)
+        end
+    end
+
+    SetPedHeadBlendData(ped, face, face, 0, skinFirst, skinSecond, 0, 0.0, skinMix, 0.0, false)
     waitUntil(function() return util.isTrue(HasPedHeadBlendFinished(ped)) end, PRELOAD_TIMEOUT_MS)
+end
+
+local function hairOf(ped, person)
+    local hair = math.floor(tonumber(person.hair) or 0)
+
+    if hair < 0 then
+        return HIDDEN
+    end
+
+    if hair < drawableCount(ped, HAIR, false) then
+        return hair
+    end
 end
 
 ---The arms the game puts on together with a piece, so no skin pokes through a top.
@@ -287,7 +338,7 @@ local function partsWornWith(ped, look, piece)
     return parts
 end
 
-local function dressBody(ped, look, category, piece)
+local function dressBody(ped, look, category, piece, person)
     local kept = keptSlots(category, piece)
     local wornWith = partsWornWith(ped, look, piece)
 
@@ -295,7 +346,11 @@ local function dressBody(ped, look, category, piece)
         local isThePiece = not piece.isProp and slot == piece.slot
         local drawable = wornWith[slot] or look.Base and look.Base[slot]
 
-        if kept and not kept[slot] then
+        if slot == HAIR and person then
+            drawable = hairOf(ped, person) or drawable
+        end
+
+        if kept and not kept[slot] or drawable == HIDDEN and not isThePiece then
             SetPedComponentVariation(ped, slot, HIDDEN, 0, 0)
         elseif drawable and not isThePiece then
             wear(ped, slot, drawable, 0, false)
@@ -318,18 +373,23 @@ end
 ---@param form? table
 ---@param variant? string
 ---@return boolean coversHead
-local function dress(ped, look, category, piece, wornBy, form, variant)
+local function dress(ped, look, category, piece, wornBy, form, variant, person)
     SetPedDefaultComponentVariation(ped)
-    blendFace(ped, look)
+    blendFace(ped, look, piece.gender, person)
 
     if wornBy == 'person' then
-        dressBody(ped, look, category, piece)
+        dressBody(ped, look, category, piece, person)
     else
         hideBody(ped)
     end
 
     ClearAllPedProps(ped)
     wear(ped, piece.slot, piece.drawable, piece.texture, piece.isProp)
+
+    if person and (tonumber(person.hairColour) or 0) > 0 then
+        SetPedHairColor(ped, person.hairColour, person.hairColour)
+    end
+
     Wait(0)
     Wait(0)
 
@@ -484,7 +544,8 @@ function outfit.spawn(session, name)
         variant = mannequin.variantOf(look, piece)
     end
 
-    local coversHead = dress(ped, look, category, piece, wornBy, form, variant)
+    local person = wornBy == 'person' and personOf(session, piece.gender) or nil
+    local coversHead = dress(ped, look, category, piece, wornBy, form, variant, person)
 
     if not form and category.bare == true and wornBy == 'item' then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
@@ -569,6 +630,28 @@ function outfit.spawn(session, name)
     nui.send('subject', { kind = 'clothing', name = name })
 
     return ped
+end
+
+---What the page needs to draw the person look choices: skin swatches, face counts and the real hair colours.
+---@return table
+function outfit.personView()
+    local skins = {}
+    local hairColours = {}
+
+    for _, skin in ipairs(config.Clothes.Skins or {}) do
+        skins[#skins + 1] = { id = skin.id, name = skin.name, colour = skin.colour }
+    end
+
+    for _, index in ipairs(config.Clothes.HairColours or {}) do
+        local r, g, b = GetPedHairRgbColor(index)
+        hairColours[#hairColours + 1] = { id = index, colour = ('#%02x%02x%02x'):format(r or 0, g or 0, b or 0) }
+    end
+
+    return {
+        skins = skins,
+        hairColours = hairColours,
+        faces = { male = #(lookOf('male').Faces or {}), female = #(lookOf('female').Faces or {}) },
+    }
 end
 
 ---Shows the head form on its own for the shots a head piece is laid over: the ped and the forms on it are not

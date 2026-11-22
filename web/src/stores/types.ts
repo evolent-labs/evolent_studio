@@ -57,6 +57,9 @@ export type Queue = {
 export type Place = 'green' | 'here' | 'garage' | 'saved';
 export type WornBy = 'person' | 'item';
 export type BodyPart = 'head' | 'torso' | 'legs' | 'feet' | 'wrist';
+export type SkinTone = { id: string; name?: string; colour: string };
+export type HairColour = { id: number; colour: string };
+export type PersonChoices = { skins: SkinTone[]; hairColours: HairColour[]; faces: Record<Gender, number> };
 export type MannequinForm = { id: string; carries: BodyPart[] };
 export type Mannequin = {
   status: 'ready' | 'missing' | 'old';
@@ -97,6 +100,14 @@ export type Settings = Look & {
   expression: string;
   mannequinFormMale: string;
   mannequinFormFemale: string;
+  personSkinMale: string;
+  personSkinFemale: string;
+  personFaceMale: number;
+  personFaceFemale: number;
+  personHairMale: number;
+  personHairFemale: number;
+  personHairColourMale: number;
+  personHairColourFemale: number;
   neon: 'off' | 'on';
   neonColour: string;
   indicators: 'off' | 'left' | 'right' | 'both';

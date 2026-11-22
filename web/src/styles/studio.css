@@ -1192,22 +1192,77 @@
 }
 
 .thumb.worn svg {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
 }
 
 .thumb.worn .body {
+  fill: var(--base-300);
   stroke: var(--dim);
 }
 
 .thumb.worn .piece {
-  stroke: var(--text);
   fill: var(--base-300);
+  stroke: var(--muted);
+}
+
+.thumb.worn .shade {
+  fill: var(--dim);
+  stroke: none;
+  opacity: 0.45;
+}
+
+.tile:hover:not(.on):not(:disabled) .thumb.worn .piece {
+  stroke: var(--text);
+}
+
+.tile.on .thumb.worn .body {
+  stroke: var(--muted);
 }
 
 .tile.on .thumb.worn .piece {
+  fill: var(--acb);
   stroke: var(--ac);
-  fill: var(--acs);
+}
+
+.tile.on .thumb.worn .shade {
+  fill: var(--ac);
+  opacity: 0.3;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: var(--chip);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 0.12s ease;
+}
+
+.chips.hair button {
+  width: 22px;
+  height: 22px;
+}
+
+.chips button:hover:not(.on):not(:disabled) {
+  outline-color: var(--border-hover);
+}
+
+.chips button.on {
+  outline-color: var(--ac);
+}
+
+.chips button:disabled {
+  opacity: 0.35;
 }
 
 .thumb.sky {
