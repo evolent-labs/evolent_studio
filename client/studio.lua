@@ -650,7 +650,7 @@ nui.on('test', function(_, cb)
     end
 
     if not session or not session.car.model then
-        cb({ ok = false, error = 'A photo is being taken' })
+        cb({ ok = false, error = 'Nothing to photograph yet' })
         return
     end
 
