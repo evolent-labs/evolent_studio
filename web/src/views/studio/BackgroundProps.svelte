@@ -6,10 +6,12 @@
   import Range from '../components/Range.svelte';
   import ColourPicker from '../components/ColourPicker.svelte';
   import PicturePick from './PicturePick.svelte';
+  import SetProps from './SetProps.svelte';
   import { BACKGROUNDS, COLOUR_NAMES, FILTERS, WEATHER } from './options';
 
   const settings = $derived(studio.settings);
   const real = $derived(settings.place !== 'green');
+  const onSet = $derived(settings.place === 'set');
 
   function css(look: Partial<Look>) {
     const first = look.bgColourA || '#f4f4f5';
@@ -62,7 +64,11 @@
       <span class="tname">{label}</span>
     </button>
   {/each}
-  <button type="button" class="tile" class:on={real} onclick={() => !real && library.pickPlace('here')}>
+  <button type="button" class="tile" class:on={onSet} onclick={() => !onSet && library.pickPlace('set')}>
+    <span class="thumb setthumb"><Icon name={studio.icon} /></span>
+    <span class="tname">Studio set</span>
+  </button>
+  <button type="button" class="tile" class:on={real && !onSet} onclick={() => (!real || onSet) && library.pickPlace('here')}>
     <span class="thumb place"><Icon name="pin" /></span>
     <span class="tname">Real place</span>
   </button>
@@ -92,6 +98,11 @@
       <Range label="Dark corners" value={settings.vignette} base={DEFAULTS.vignette} min={0} max={100} text="{settings.vignette}%" onchange={(vignette) => studio.change({ vignette }, true)} />
     </div>
   {/if}
+{:else if onSet}
+  <SetProps />
+  <div class="sliders">
+    <Range label="Blur behind the {studio.word}" value={settings.blur} base={DEFAULTS.blur} min={0} max={100} text={settings.blur ? `${settings.blur}%` : 'Off'} onchange={(blur) => studio.change({ blur }, true)} />
+  </div>
 {:else}
   <span class="plab">Where</span>
   <div class="opts one">

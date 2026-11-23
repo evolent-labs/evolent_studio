@@ -26,6 +26,10 @@ local GAME_WEATHER = {
     foggy = 'FOGGY',
     rain = 'RAIN',
 }
+local SET_WEATHER = 'EXTRASUNNY'
+local SET_NIGHT_HOUR = 0
+local SET_DIM_HOUR = 8
+local SET_NOON_HOUR = 13
 local STUDIO_WEATHER = { sun = 'EXTRASUNNY', soft = 'OVERCAST', cloudy = 'CLOUDS' }
 local FILTER_MODIFIER = {
     vivid = 'rply_saturation',
@@ -182,6 +186,10 @@ local function applyShine(session)
 end
 
 local function clockHour(settings)
+    if settings.place == 'set' then
+        return settings.setRoom <= 0 and SET_NIGHT_HOUR or math.floor(SET_DIM_HOUR + (SET_NOON_HOUR - SET_DIM_HOUR) * settings.setRoom / 100 + 0.5)
+    end
+
     if studioSettings.isOnLocation(settings) then
         return settings.hour
     end
@@ -218,7 +226,9 @@ function look.apply(session)
 
     local weather
 
-    if studioSettings.isOnLocation(settings) then
+    if settings.place == 'set' then
+        weather = SET_WEATHER
+    elseif studioSettings.isOnLocation(settings) then
         weather = GAME_WEATHER[settings.weather]
     else
         weather = STUDIO_WEATHER[settings.sky]

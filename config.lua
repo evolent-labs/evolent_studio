@@ -4,6 +4,7 @@ return {
     Accent = '#C3FF00',
 
     StudioSpot = vector3(-3500.0, -3500.0, 300.0),
+    StudioSet = { x = -3500.0, y = -3000.0, z = 800.0, h = 0.0 },
     PreviewModel = 'sultanrs',
 
     Studio = {

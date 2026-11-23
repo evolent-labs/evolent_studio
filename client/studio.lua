@@ -8,6 +8,7 @@ local nui = require 'client.nui'
 local outfit = require 'client.outfit'
 local queue = require 'client.queue'
 local studioSettings = require 'shared.settings'
+local set = require 'client.set'
 local shoot = require 'client.shoot'
 local state = require 'client.state'
 local subject = require 'client.subject'
@@ -41,7 +42,7 @@ local WORN_KEYS = {
     'personArms',
     'personShoes',
 }
-local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower' }
+local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower', 'setRoom' }
 local BACKDROP_COLOURS = {
     green = { 0, 255, 0 },
     dark = { 10, 10, 14 },
@@ -251,6 +252,8 @@ local function loadPlace(session)
     unpinInterior(session)
 
     if not studioSettings.isOnLocation(session.settings) then
+        set.remove()
+
         local centre = scene.studioCentre
 
         SetFocusPosAndVel(centre.x, centre.y, centre.z, 0.0, 0.0, 0.0)
@@ -258,6 +261,12 @@ local function loadPlace(session)
         session.camera.skipSmoothing = true
         car.settle(session)
         return
+    end
+
+    if session.settings.place == 'set' then
+        set.build(session, function() return isPlaceLoadCurrent(session, token) end)
+    else
+        set.remove()
     end
 
     car.resetSpot(session)
@@ -330,6 +339,10 @@ local function runFrameLoop(session)
             clearLocation(session, at)
             RequestCollisionAtCoord(at.x, at.y, at.z)
             showRoom(session)
+
+            if session.settings.place == 'set' then
+                set.draw(session)
+            end
         else
             clearLocation(session, session.scene.studioCentre)
 
@@ -489,6 +502,7 @@ local function close(isResourceStopping)
     end
 
     car.remove(session)
+    set.remove()
     mannequin.clearPaint()
     nui.holdStill(false)
     SetPedPopulationBudget(USUAL_POPULATION)
@@ -568,6 +582,12 @@ nui.onStudioAction('settings', function(session, data)
     elseif mustSitAgain then
         session.car.rest = nil
         car.settleSoon(session)
+    end
+
+    if not hasNewPlace and settings.place == 'set' and set.isBuilt() then
+        CreateThread(function()
+            set.refresh(session)
+        end)
     end
 
     if util.changed(WORLD_KEYS, before, settings) then

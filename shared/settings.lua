@@ -24,7 +24,8 @@ end
 
 studioSettings.WIDTHS = setOf({ 512, 640, 800, 1024, 1280, 1600, 1920 })
 studioSettings.WEATHERS = setOf({ 'sunny', 'clear', 'clouds', 'overcast', 'foggy', 'rain' })
-studioSettings.PLACES = setOf({ 'green', 'here', 'garage', 'saved' })
+studioSettings.PLACES = setOf({ 'green', 'here', 'garage', 'saved', 'set' })
+studioSettings.BANDS_AT = setOf({ 'above', 'sides', 'behind' })
 studioSettings.GLOW_FROM = setOf({ 'around', 'left', 'right', 'behind', 'above' })
 studioSettings.SKIES = setOf({ 'sun', 'soft', 'cloudy' })
 studioSettings.SHADOWS = setOf({ 'soft', 'contact', 'cast' })
@@ -229,6 +230,14 @@ function studioSettings.sanitize(input, fallback)
         personHairColourMale = clamp(input.personHairColourMale, 0, HAIR_COLOUR_MOST, 0),
         personHairColourFemale = clamp(input.personHairColourFemale, 0, HAIR_COLOUR_MOST, 0),
         personHead = toggle(input.personHead, 'on', 'off'),
+        setWall = util.hexColour(input.setWall, '#18181d'),
+        setRoom = clamp(input.setRoom, 0, 100, 0),
+        setBands = clamp(input.setBands, 0, 4, 2),
+        setBandsAt = oneOf(input.setBandsAt, studioSettings.BANDS_AT, 'above'),
+        setBandColour = util.hexColour(input.setBandColour, '#ffffff'),
+        setBandPower = clamp(input.setBandPower, 0, 100, 80),
+        setPool = clamp(input.setPool, 0, 100, 45),
+        setPoolColour = util.hexColour(input.setPoolColour, '#ffffff'),
         personArms = toggle(input.personArms, 'off', 'on'),
         personShoes = toggle(input.personShoes, 'off', 'on'),
 

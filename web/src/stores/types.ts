@@ -54,7 +54,8 @@ export type Queue = {
   fail: number;
   failed: { id: string; error: string }[];
 };
-export type Place = 'green' | 'here' | 'garage' | 'saved';
+export type Place = 'green' | 'here' | 'garage' | 'saved' | 'set';
+export type BandsAt = 'above' | 'sides' | 'behind';
 export type WornBy = 'person' | 'item';
 export type BodyPart = 'head' | 'torso' | 'legs' | 'feet' | 'wrist';
 export type SkinTone = { id: string; name?: string; colour: string };
@@ -109,6 +110,14 @@ export type Settings = Look & {
   personHairColourMale: number;
   personHairColourFemale: number;
   personHead: 'on' | 'off';
+  setWall: string;
+  setRoom: number;
+  setBands: number;
+  setBandsAt: BandsAt;
+  setBandColour: string;
+  setBandPower: number;
+  setPool: number;
+  setPoolColour: string;
   personArms: 'on' | 'off';
   personShoes: 'on' | 'off';
   neon: 'off' | 'on';

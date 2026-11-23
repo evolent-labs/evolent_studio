@@ -81,7 +81,9 @@ local function locationBase(session)
     local settings = session.settings
     local places
 
-    if settings.place == 'garage' then
+    if settings.place == 'set' then
+        return config.StudioSet
+    elseif settings.place == 'garage' then
         places = config.Garages
     elseif settings.place == 'saved' then
         places = session.places
