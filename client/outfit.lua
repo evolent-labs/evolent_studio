@@ -31,6 +31,7 @@ local UNSEEN = 0
 local LEVEL_SEGMENTS = 20
 local PED_TYPE = { male = 4, female = 5 }
 local MAKE_HEAD_INVISIBLE = 166
+local HEAD_ROOM = 0.1
 
 local BONES = {
     SKEL_Head = 31086,
@@ -450,6 +451,25 @@ local function waitForStillPose(ped)
     until isStill or GetGameTimer() > deadline
 end
 
+local function withHead(region)
+    local bones = { 'SKEL_Head' }
+
+    for _, boneName in ipairs(region.bones or {}) do
+        bones[#bones + 1] = boneName
+    end
+
+    local shown = {}
+
+    for key, value in pairs(region) do
+        shown[key] = value
+    end
+
+    shown.bones = bones
+    shown.above = HEAD_ROOM
+
+    return shown
+end
+
 local function regionBox(ped, region)
     local low, high
 
@@ -545,7 +565,8 @@ function outfit.spawn(session, name)
     end
 
     local person = wornBy == 'person' and personOf(session, piece.gender) or nil
-    local coversHead = dress(ped, look, category, piece, wornBy, form, variant, person)
+    local showsHead = person ~= nil and session.settings.personHead == 'on' and category.on ~= 'head'
+    local coversHead = dress(ped, look, category, piece, wornBy, form, variant, person) and not showsHead
 
     if not form and category.bare == true and wornBy == 'item' then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
@@ -565,7 +586,7 @@ function outfit.spawn(session, name)
         return nil, state.isStale(session) and 'The menu was closed' or 'Another subject was picked meanwhile'
     end
 
-    local low, high = regionBox(ped, region)
+    local low, high = regionBox(ped, showsHead and withHead(region) or region)
 
     if not low then
         DeleteEntity(ped)
@@ -600,7 +621,7 @@ function outfit.spawn(session, name)
     end
 
     local isHeadPiece = category.on == 'head'
-    local hidesRealHead = not isHeadPiece and (form ~= nil and #parts > 0 or wornBy == 'item' or category.hideHead == true)
+    local hidesRealHead = not isHeadPiece and not showsHead and (form ~= nil and #parts > 0 or wornBy == 'item' or category.hideHead == true)
     local reachesFloor = category.region == 'feet' or category.region == 'legs'
     local grounded = form == config.Clothes.Mannequin.Forms.full and reachesFloor
 

@@ -1371,6 +1371,37 @@ button.pg-tile.on {
   margin-top: 0;
 }
 
+.pg-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 24px;
+}
+
+.pg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pg-glabel {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.pg-groups .seg button {
+  min-height: 32px;
+}
+
+.pg-look {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: auto;
+}
+
 .pg-two {
   height: calc(var(--well) + 79px);
 }

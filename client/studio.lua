@@ -37,6 +37,7 @@ local WORN_KEYS = {
     'personHairFemale',
     'personHairColourMale',
     'personHairColourFemale',
+    'personHead',
 }
 local WORLD_KEYS = { 'hour', 'weather', 'place', 'filter', 'filterPower', 'sky', 'sun', 'shine', 'sunPower' }
 local BACKDROP_COLOURS = {

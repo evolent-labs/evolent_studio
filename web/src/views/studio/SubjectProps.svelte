@@ -194,6 +194,15 @@
   <span class="plab">Worn by<em class="scope">All clothes photos</em></span>
   <WornBy />
   <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
+  {#if settings.wornBy === 'person' && !(piece.isProp ? piece.slot <= 2 : piece.slot === 1 || piece.slot === 2)}
+    <div class="carrow">
+      <span>Head in the photo</span>
+      <div class="seg">
+        <button type="button" class:on={settings.personHead !== 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'off' }, true)}>Hidden</button>
+        <button type="button" class:on={settings.personHead === 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'on' }, true)}>Shown</button>
+      </div>
+    </div>
+  {/if}
   {#if settings.wornBy === 'person'}
     <PersonLook gender={piece.gender} />
   {/if}

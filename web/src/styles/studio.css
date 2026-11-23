@@ -1192,13 +1192,16 @@
 }
 
 .thumb.worn svg {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 .thumb.worn .body {
   fill: var(--base-300);
-  stroke: var(--dim);
+  stroke: var(--muted);
 }
 
 .thumb.worn .piece {
@@ -1206,18 +1209,17 @@
   stroke: var(--muted);
 }
 
-.thumb.worn .shade {
-  fill: var(--dim);
-  stroke: none;
-  opacity: 0.45;
+.thumb.worn .line {
+  fill: none;
+  stroke: var(--muted);
 }
 
-.tile:hover:not(.on):not(:disabled) .thumb.worn .piece {
+.tile:hover:not(.on):not(:disabled) .thumb.worn :is(.body, .piece, .line) {
   stroke: var(--text);
 }
 
 .tile.on .thumb.worn .body {
-  stroke: var(--muted);
+  stroke: var(--text);
 }
 
 .tile.on .thumb.worn .piece {
@@ -1225,9 +1227,8 @@
   stroke: var(--ac);
 }
 
-.tile.on .thumb.worn .shade {
-  fill: var(--ac);
-  opacity: 0.3;
+.tile.on .thumb.worn .line {
+  stroke: var(--ac);
 }
 
 .chips {

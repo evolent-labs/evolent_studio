@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { session, clothes, parseClothing, GENDERS, type Category, type Picture } from '../../stores';
+  import { session, clothes, studio, parseClothing, GENDERS, WORN_BY, type Category, type Picture } from '../../stores';
   import { categoryKey, clothesView } from './pieces.svelte';
   import { Windowed } from './windowed.svelte';
   import Icon from '../components/Icon.svelte';
@@ -87,30 +87,43 @@
       </div>
       {@render gender()}
     </div>
-    <div class="pg-card pg-options pg-top">
-      <div class="pg-optrow">
+    <div class="pg-card pg-options pg-top pg-groups">
+      <div class="pg-group">
+        <span class="pg-glabel">Pieces</span>
         <div class="pg-range">
-          <em>From</em>
           <input type="number" class="pg-input" min="0" max={clothesView.last} aria-label="From" value={clothes.from} onchange={(e) => clothesView.typeRange('from', e)} />
-          <em>To</em>
+          <em>to</em>
           <input type="number" class="pg-input" min="0" max={clothesView.last} aria-label="To" value={clothes.to} onchange={(e) => clothesView.typeRange('to', e)} />
-          <button type="button" class="second" disabled={!clothes.drawables} onclick={() => clothes.selectRange()}>Select range</button>
+          <button type="button" class="second" disabled={!clothes.drawables} onclick={() => clothes.selectRange()}>Select</button>
         </div>
-        <div class="pg-pair">
-          <span class="pg-optlabel">Every texture</span>
+      </div>
+      <div class="pg-group">
+        <span class="pg-glabel">Textures</span>
+        <div class="seg">
+          <button type="button" class:on={!clothes.every} onclick={() => (clothes.every = false)}>First</button>
+          <button type="button" class:on={clothes.every} onclick={() => (clothes.every = true)}>All</button>
+        </div>
+      </div>
+      <div class="pg-group">
+        <span class="pg-glabel">Worn by</span>
+        <div class="seg">
+          {#each WORN_BY as [id, label] (id)}
+            <button type="button" class:on={studio.settings.wornBy === id} disabled={studio.locked} onclick={() => studio.change({ wornBy: id }, true)}>{label}</button>
+          {/each}
+        </div>
+      </div>
+      {#if studio.settings.wornBy === 'person' && !clothesView.onHead}
+        <div class="pg-group">
+          <span class="pg-glabel">Head</span>
           <div class="seg">
-            <button type="button" class:on={!clothes.every} onclick={() => (clothes.every = false)}>Off</button>
-            <button type="button" class:on={clothes.every} onclick={() => (clothes.every = true)}>On</button>
+            <button type="button" class:on={studio.settings.personHead !== 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'off' }, true)}>Hidden</button>
+            <button type="button" class:on={studio.settings.personHead === 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'on' }, true)}>Shown</button>
           </div>
         </div>
-      </div>
-      <div class="pg-optrow">
-        <span class="pg-optlabel">Worn by</span>
-        <div class="pg-pair">
-          <span class="chip">{clothesView.wornBy}</span>
-          <button type="button" class="second pg-small" title="Opens the Clothes layer of the Studio" onclick={() => clothesView.openLayer()}>Change</button>
-        </div>
-      </div>
+      {/if}
+      <button type="button" class="second pg-small pg-look" title="Opens the Clothes layer of the Studio" onclick={() => clothesView.openLayer()}>
+        <Icon name="camera" /><span>Person look</span>
+      </button>
     </div>
     <div class="pg-filters tall">
       <div class="search">
@@ -119,7 +132,7 @@
       </div>
       <button type="button" class="pg-visible" onclick={() => clothes.selectVisible(!clothesView.allChecked)}>
         <span class="box" class:on={clothesView.allChecked}>{#if clothesView.allChecked}<Icon name="check" />{/if}</span>
-        <span>Select visible</span>
+        <span>{clothes.search ? 'Select found' : 'Select all'}</span>
       </button>
     </div>
     <div class="pg-scroll" bind:clientHeight={win.height} onscroll={win.scroll}>

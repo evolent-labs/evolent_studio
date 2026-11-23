@@ -1,8 +1,10 @@
 <script lang="ts">
   import { studio, WORN_BY } from '../../stores';
 
-  const WORN_SHIRT = 'M20.4 16.6c.9 2.2 6.3 2.2 7.2 0l6.2 2.6 3.1 6.7-4.2 2-1.7-3V36H17V24.9l-1.7 3-4.2-2 3.1-6.7z';
-  const LOOSE_SHIRT = 'M19.2 8.6c1.2 3 8.4 3 9.6 0l8.4 3.5 4.2 9-5.6 2.7-2.3-4V34H14.5V19.8l-2.3 4-5.6-2.7 4.2-9z';
+  const BUST = 'M11.5 41v-8.6c0-5 3.6-9.2 8.6-10.1L24 26l3.9-3.7c5 .9 8.6 5.1 8.6 10.1V41z';
+  const COLLAR = 'M20.1 22.3 24 29.5l3.9-7.2';
+  const SHIRT = 'M18.6 15.5 10 19l2.6 6.4 3.6-1.5V40h15.6V23.9l3.6 1.5L38 19l-8.6-3.5c-.7 2.5-2.9 3.9-5.4 3.9s-4.7-1.4-5.4-3.9z';
+  const HOOK = 'M24 13.4v-1.5a2.1 2.1 0 1 0-2.1-2.1M24 13.4 11.4 18.6M24 13.4l12.6 5.2';
 </script>
 
 <div class="tiles">
@@ -12,15 +14,12 @@
       <span class="thumb worn">
         <svg class="s" viewBox="0 0 48 48" aria-hidden="true">
           {#if wornBy === 'person'}
-            <circle class="body" cx="24" cy="9.6" r="4.6"></circle>
-            <rect class="body" x="11.3" y="25.4" width="4" height="10.6" rx="2" transform="rotate(6 13.3 25.4)"></rect>
-            <rect class="body" x="32.7" y="25.4" width="4" height="10.6" rx="2" transform="rotate(-6 34.7 25.4)"></rect>
-            <rect class="body" x="18.4" y="34.5" width="4.6" height="11" rx="2.3"></rect>
-            <rect class="body" x="25" y="34.5" width="4.6" height="11" rx="2.3"></rect>
-            <path class="piece" d={WORN_SHIRT}></path>
+            <circle class="body" cx="24" cy="12.6" r="5.8"></circle>
+            <path class="piece" d={BUST}></path>
+            <path class="line" d={COLLAR}></path>
           {:else}
-            <ellipse class="shade" cx="24" cy="42.5" rx="11" ry="2.2"></ellipse>
-            <path class="piece" d={LOOSE_SHIRT}></path>
+            <path class="line" d={HOOK}></path>
+            <path class="piece" d={SHIRT}></path>
           {/if}
         </svg>
       </span>
