@@ -1,20 +1,15 @@
 <script lang="ts">
-  import { studio, DEFAULTS, type BandsAt, type Settings } from '../../stores';
+  import { studio, DEFAULTS, type Settings } from '../../stores';
   import Range from '../components/Range.svelte';
   import ColourPicker from '../components/ColourPicker.svelte';
 
-  type SetLook = Pick<Settings, 'setWall' | 'setRoom' | 'setBands' | 'setBandsAt' | 'setBandColour' | 'setBandPower' | 'setPool' | 'setPoolColour'>;
+  type SetLook = Pick<Settings, 'setWall' | 'setRoom' | 'setBands' | 'setBandColour' | 'setBandPower' | 'setPool' | 'setPoolColour'>;
 
   const LOOKS: [string, string, SetLook][] = [
-    ['dark', 'Dark', { setWall: '#0e0e12', setRoom: 0, setBands: 2, setBandsAt: 'behind', setBandColour: '#ffffff', setBandPower: 80, setPool: 45, setPoolColour: '#ffffff' }],
-    ['white', 'White', { setWall: '#f4f4f5', setRoom: 100, setBands: 2, setBandsAt: 'above', setBandColour: '#ffffff', setBandPower: 60, setPool: 0, setPoolColour: '#ffffff' }],
-    ['neon', 'Neon', { setWall: '#0c0b16', setRoom: 0, setBands: 4, setBandsAt: 'sides', setBandColour: '#ff2d95', setBandPower: 90, setPool: 35, setPoolColour: '#7c3aed' }],
-    ['sunset', 'Sunset', { setWall: '#2a1912', setRoom: 30, setBands: 3, setBandsAt: 'behind', setBandColour: '#ffb36b', setBandPower: 85, setPool: 40, setPoolColour: '#ff8a3d' }],
-  ];
-  const PLACES: [BandsAt, string][] = [
-    ['above', 'Above'],
-    ['sides', 'Sides'],
-    ['behind', 'Behind'],
+    ['dark', 'Dark', { setWall: '#0e0e12', setRoom: 0, setBands: 2, setBandColour: '#ffffff', setBandPower: 80, setPool: 45, setPoolColour: '#ffffff' }],
+    ['white', 'White', { setWall: '#f4f4f5', setRoom: 100, setBands: 2, setBandColour: '#ffffff', setBandPower: 60, setPool: 0, setPoolColour: '#ffffff' }],
+    ['neon', 'Neon', { setWall: '#0c0b16', setRoom: 0, setBands: 4, setBandColour: '#ff2d95', setBandPower: 90, setPool: 35, setPoolColour: '#7c3aed' }],
+    ['sunset', 'Sunset', { setWall: '#2a1912', setRoom: 30, setBands: 3, setBandColour: '#ffb36b', setBandPower: 85, setPool: 40, setPoolColour: '#ff8a3d' }],
   ];
 
   const settings = $derived(studio.settings);
@@ -26,11 +21,7 @@
 <div class="tiles">
   {#each LOOKS as [key, label, look] (key)}
     <button type="button" class="tile" class:on={isOn(look)} onclick={() => studio.change(look, true)}>
-      <span class="thumb setlook" style:background={swatch(look)}>
-        {#each Array.from({ length: look.setBands }, (_, index) => index) as index (index)}
-          <i class="band {look.setBandsAt}" style:--band={look.setBandColour} style:--at="{((index + 1) / (look.setBands + 1)) * 100}%"></i>
-        {/each}
-      </span>
+      <span class="thumb" style:background={swatch(look)}></span>
       <span class="tname">{label}</span>
     </button>
   {/each}
@@ -41,6 +32,7 @@
   <Range label="Room light" value={settings.setRoom} base={DEFAULTS.setRoom} min={0} max={100} text={settings.setRoom ? `${settings.setRoom}%` : 'Off'} onchange={(setRoom) => studio.change({ setRoom }, true)} />
 </div>
 <span class="plab">Light bands</span>
+<p class="quiet lead">Above the {studio.word}, out of the picture. They show as reflections.</p>
 <div class="carrow">
   <span>How many</span>
   <div class="seg">
@@ -50,14 +42,6 @@
   </div>
 </div>
 {#if settings.setBands > 0}
-  <div class="carrow">
-    <span>Where</span>
-    <div class="seg">
-      {#each PLACES as [id, label] (id)}
-        <button type="button" class:on={settings.setBandsAt === id} onclick={() => studio.change({ setBandsAt: id }, true)}>{label}</button>
-      {/each}
-    </div>
-  </div>
   <ColourPicker label="Band colour" value={settings.setBandColour} onchange={(setBandColour) => studio.change({ setBandColour }, true)} />
   <div class="sliders">
     <Range label="Band brightness" value={settings.setBandPower} base={DEFAULTS.setBandPower} min={0} max={100} text="{settings.setBandPower}%" onchange={(setBandPower) => studio.change({ setBandPower }, true)} />

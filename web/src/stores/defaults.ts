@@ -55,7 +55,6 @@ export const DEFAULTS: Settings = {
   setWall: '#0e0e12',
   setRoom: 0,
   setBands: 2,
-  setBandsAt: 'behind',
   setBandColour: '#ffffff',
   setBandPower: 80,
   setPool: 45,

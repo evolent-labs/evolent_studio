@@ -20,11 +20,6 @@ local BAND_LIGHT_RANGE = 16.0
 local BAND_LIGHT_POWER = 4.0
 local BAND_LIGHT_INSET = 1.5
 local ABOVE_LIFT = 7.5
-local SIDE_LIFT = 4.0
-local SIDE_SPREAD = 1.4
-local BEHIND_OUT = 14.0
-local BEHIND_LOW = 0.9
-local BEHIND_GAP = 1.1
 local BAND_GLOW = 0.45
 local POOL_GLOW = 0.4
 local WALL_DEPTH = 2.2
@@ -212,20 +207,14 @@ local function bandSpots(settings, spot)
     for index = 1, count do
         local offset = (index - (count + 1) / 2) * BAND_GAP
 
-        if settings.setBandsAt == 'sides' then
-            spots[#spots + 1] = { at = world(offset * SIDE_SPREAD, -BEHIND_OUT, SIDE_LIFT), yaw = (spot.h or 0.0), upright = true, index = index, across = offset * SIDE_SPREAD }
-        elseif settings.setBandsAt == 'behind' then
-            spots[#spots + 1] = { at = world(0.0, -BEHIND_OUT, BEHIND_LOW + (index - 1) * BEHIND_GAP), yaw = (spot.h or 0.0), upright = false, index = index }
-        else
-            spots[#spots + 1] = { at = world(0.0, offset, ABOVE_LIFT), yaw = (spot.h or 0.0) + 90.0, upright = false }
-        end
+        spots[#spots + 1] = { at = world(0.0, offset, ABOVE_LIFT), yaw = (spot.h or 0.0) + 90.0 }
     end
 
     return spots
 end
 
 local function layoutKey(settings)
-    return ('%s:%d'):format(settings.setBandsAt, settings.setBands)
+    return tostring(settings.setBands)
 end
 
 ---Puts the bands where the settings say and paints the wall, the bands and the floor light in their colours.
@@ -254,8 +243,8 @@ function set.refresh(session, isCurrent)
                 FreezeEntityPosition(object, true)
                 SetEntityCollision(object, false, false)
                 SetEntityLodDist(object, LOD_DISTANCE)
-                SetEntityRotation(object, 0.0, band.upright and 90.0 or 0.0, band.yaw + 0.0, ROTATION_ORDER, false)
-                shown.bands[#shown.bands + 1] = { object = object, at = band.at, index = band.index, across = band.across, upright = band.upright }
+                SetEntityRotation(object, 0.0, 0.0, band.yaw + 0.0, ROTATION_ORDER, false)
+                shown.bands[#shown.bands + 1] = { object = object, at = band.at }
             end
         end
 
@@ -303,38 +292,6 @@ local function drawPool(spot)
     tri(d, c, a, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0)
 end
 
-local function followCamera(session, spot)
-    local handle = session.camera and session.camera.handle
-
-    if not handle or not DoesCamExist(handle) then
-        return
-    end
-
-    local from = GetCamCoord(handle)
-    local away = vector3(spot.x - from.x, spot.y - from.y, 0.0)
-    local length = #away
-
-    if length < 0.01 then
-        return
-    end
-
-    away = away / length
-
-    local yaw = math.deg(math.atan(away.y, away.x)) + 90.0
-
-    for _, band in ipairs(shown.bands or {}) do
-        if band.index and DoesEntityExist(band.object) then
-            local across = band.across or 0.0
-            local lift = band.upright and SIDE_LIFT or BEHIND_LOW + (band.index - 1) * BEHIND_GAP
-            local at = vector3(spot.x + away.x * BEHIND_OUT - away.y * across, spot.y + away.y * BEHIND_OUT + away.x * across, spot.z + lift)
-
-            SetEntityCoordsNoOffset(band.object, at.x, at.y, at.z, false, false, false)
-            SetEntityRotation(band.object, 0.0, band.upright and 90.0 or 0.0, yaw, ROTATION_ORDER, false)
-            band.at = at
-        end
-    end
-end
-
 ---Draws what the set needs every frame: the light pool on the floor and the light the bands throw on the subject.
 ---@param session StudioSession
 function set.draw(session)
@@ -355,10 +312,6 @@ function set.draw(session)
 
     if settings.setBandPower <= 0 then
         return
-    end
-
-    if settings.setBandsAt ~= 'above' then
-        followCamera(session, spot)
     end
 
     local r, g, b = util.rgbOf(settings.setBandColour)

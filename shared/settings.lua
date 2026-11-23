@@ -25,7 +25,6 @@ end
 studioSettings.WIDTHS = setOf({ 512, 640, 800, 1024, 1280, 1600, 1920 })
 studioSettings.WEATHERS = setOf({ 'sunny', 'clear', 'clouds', 'overcast', 'foggy', 'rain' })
 studioSettings.PLACES = setOf({ 'green', 'here', 'garage', 'saved', 'set' })
-studioSettings.BANDS_AT = setOf({ 'above', 'sides', 'behind' })
 studioSettings.GLOW_FROM = setOf({ 'around', 'left', 'right', 'behind', 'above' })
 studioSettings.SKIES = setOf({ 'sun', 'soft', 'cloudy' })
 studioSettings.SHADOWS = setOf({ 'soft', 'contact', 'cast' })
@@ -233,7 +232,6 @@ function studioSettings.sanitize(input, fallback)
         setWall = util.hexColour(input.setWall, '#0e0e12'),
         setRoom = clamp(input.setRoom, 0, 100, 0),
         setBands = clamp(input.setBands, 0, 4, 2),
-        setBandsAt = oneOf(input.setBandsAt, studioSettings.BANDS_AT, 'behind'),
         setBandColour = util.hexColour(input.setBandColour, '#ffffff'),
         setBandPower = clamp(input.setBandPower, 0, 100, 80),
         setPool = clamp(input.setPool, 0, 100, 45),
