@@ -229,6 +229,8 @@ function studioSettings.sanitize(input, fallback)
         personHairColourMale = clamp(input.personHairColourMale, 0, HAIR_COLOUR_MOST, 0),
         personHairColourFemale = clamp(input.personHairColourFemale, 0, HAIR_COLOUR_MOST, 0),
         personHead = toggle(input.personHead, 'on', 'off'),
+        personArms = toggle(input.personArms, 'off', 'on'),
+        personShoes = toggle(input.personShoes, 'off', 'on'),
 
         width = studioSettings.WIDTHS[width] and width or fallback.width or 800,
         frame = oneOf(input.frame, studioSettings.FRAMES, 'fit'),

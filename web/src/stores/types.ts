@@ -109,6 +109,8 @@ export type Settings = Look & {
   personHairColourMale: number;
   personHairColourFemale: number;
   personHead: 'on' | 'off';
+  personArms: 'on' | 'off';
+  personShoes: 'on' | 'off';
   neon: 'off' | 'on';
   neonColour: string;
   indicators: 'off' | 'left' | 'right' | 'both';

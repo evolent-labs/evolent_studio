@@ -1389,3 +1389,67 @@
 .backdrophost {
   display: contents;
 }
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--base-200);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.switch .knob {
+  position: relative;
+  width: 26px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--base-300);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  transition: background 0.15s;
+}
+
+.switch .knob::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  content: '';
+  transition: transform 0.15s, background 0.15s;
+}
+
+.switch.on {
+  color: var(--text);
+}
+
+.switch.on .knob {
+  background: var(--acb);
+  box-shadow: inset 0 0 0 1px var(--ac);
+}
+
+.switch.on .knob::after {
+  background: var(--ac);
+  transform: translateX(10px);
+}
+
+.switch:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+}

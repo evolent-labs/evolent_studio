@@ -31,6 +31,23 @@ export const CATEGORIES: Category[] = [
   { slot: 6, isProp: true, label: 'Watches' },
   { slot: 7, isProp: true, label: 'Bracelets' },
 ];
+export type PersonPart = 'personHead' | 'personArms' | 'personShoes';
+export const PERSON_PARTS: [PersonPart, string][] = [
+  ['personHead', 'Head'],
+  ['personArms', 'Arms'],
+  ['personShoes', 'Shoes'],
+];
+
+export function partsFor(slot: number, isProp: boolean): PersonPart[] {
+  const onHead = isProp ? slot <= 2 : slot === 1 || slot === 2;
+  const parts: PersonPart[] = onHead ? [] : ['personHead'];
+
+  if (isProp ? slot === 6 || slot === 7 : [5, 7, 8, 9, 10, 11].includes(slot)) parts.push('personArms');
+  if (!isProp && slot === 4) parts.push('personShoes');
+
+  return parts;
+}
+
 export const IMAGE_LAYERS = ['Black backdrop', 'White backdrop', 'Without the piece'];
 export const KIND_NAMES: Record<SubjectKind, string> = { vehicle: 'Car', prop: 'Prop', clothing: 'Clothes' };
 export const KIND_WORDS: Record<SubjectKind, string> = { vehicle: 'car', prop: 'prop', clothing: 'piece' };

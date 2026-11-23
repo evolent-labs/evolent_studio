@@ -24,6 +24,7 @@ local STILL_FACE_CLIP = 'mood_sleeping_1'
 local HEAD = 0
 local HAIR = 2
 local ARMS = 3
+local SHOES = 6
 local COVER_SEGMENTS = 12
 local COVER_RINGS = 6
 local ROTATION_ORDER = 2
@@ -266,6 +267,7 @@ local function personOf(session, gender)
         skin = skinOf(settings['personSkin' .. suffix]),
         hair = settings['personHair' .. suffix],
         hairColour = settings['personHairColour' .. suffix],
+        hides = { [ARMS] = settings.personArms == 'off', [SHOES] = settings.personShoes == 'off' },
     }
 end
 
@@ -351,7 +353,9 @@ local function dressBody(ped, look, category, piece, person)
             drawable = hairOf(ped, person) or drawable
         end
 
-        if kept and not kept[slot] or drawable == HIDDEN and not isThePiece then
+        local isTakenOff = person ~= nil and person.hides[slot] == true
+
+        if not isThePiece and (isTakenOff or kept and not kept[slot] or drawable == HIDDEN) then
             SetPedComponentVariation(ped, slot, HIDDEN, 0, 0)
         elseif drawable and not isThePiece then
             wear(ped, slot, drawable, 0, false)

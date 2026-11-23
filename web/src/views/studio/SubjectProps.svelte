@@ -15,6 +15,7 @@
     clothingName,
     keyOf,
     parseClothing,
+    partsFor,
     type Category,
     type Gender,
     type SubjectKind,
@@ -24,6 +25,7 @@
   import Range from '../components/Range.svelte';
   import Dropdown from '../components/Dropdown.svelte';
   import WornBy from '../components/WornBy.svelte';
+  import PersonParts from '../components/PersonParts.svelte';
   import Expressions from './Expressions.svelte';
   import PersonLook from './PersonLook.svelte';
 
@@ -194,14 +196,9 @@
   <span class="plab">Worn by<em class="scope">All clothes photos</em></span>
   <WornBy />
   <p class="quiet">{WORN_BY_HINTS[settings.wornBy]}</p>
-  {#if settings.wornBy === 'person' && !(piece.isProp ? piece.slot <= 2 : piece.slot === 1 || piece.slot === 2)}
-    <div class="carrow">
-      <span>Head in the photo</span>
-      <div class="seg">
-        <button type="button" class:on={settings.personHead !== 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'off' }, true)}>Hidden</button>
-        <button type="button" class:on={settings.personHead === 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'on' }, true)}>Shown</button>
-      </div>
-    </div>
+  {#if settings.wornBy === 'person' && partsFor(piece.slot, piece.isProp).length}
+    <span class="plab">Show on the person<em class="scope">All clothes photos</em></span>
+    <PersonParts slot={piece.slot} isProp={piece.isProp} />
   {/if}
   {#if settings.wornBy === 'person'}
     <PersonLook gender={piece.gender} />

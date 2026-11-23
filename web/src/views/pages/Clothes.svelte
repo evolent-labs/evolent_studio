@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { session, clothes, studio, parseClothing, GENDERS, WORN_BY, type Category, type Picture } from '../../stores';
+  import { session, clothes, studio, parseClothing, GENDERS, WORN_BY, partsFor, type Category, type Picture } from '../../stores';
   import { categoryKey, clothesView } from './pieces.svelte';
   import { Windowed } from './windowed.svelte';
   import Icon from '../components/Icon.svelte';
@@ -9,6 +9,7 @@
   import Foot from './Foot.svelte';
   import Skeleton from './Skeleton.svelte';
   import Tile from './Tile.svelte';
+  import PersonParts from '../components/PersonParts.svelte';
 
   let open = $state(false);
 
@@ -112,13 +113,10 @@
           {/each}
         </div>
       </div>
-      {#if studio.settings.wornBy === 'person' && !clothesView.onHead}
+      {#if studio.settings.wornBy === 'person' && partsFor(clothes.category.slot, clothes.category.isProp).length}
         <div class="pg-group">
-          <span class="pg-glabel">Head</span>
-          <div class="seg">
-            <button type="button" class:on={studio.settings.personHead !== 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'off' }, true)}>Hidden</button>
-            <button type="button" class:on={studio.settings.personHead === 'on'} disabled={studio.locked} onclick={() => studio.change({ personHead: 'on' }, true)}>Shown</button>
-          </div>
+          <span class="pg-glabel">Show on the person</span>
+          <PersonParts slot={clothes.category.slot} isProp={clothes.category.isProp} />
         </div>
       {/if}
       <button type="button" class="second pg-small pg-look" title="Opens the Clothes layer of the Studio" onclick={() => clothesView.openLayer()}>

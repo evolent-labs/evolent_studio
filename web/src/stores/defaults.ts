@@ -52,6 +52,8 @@ export const DEFAULTS: Settings = {
   personHairColourMale: 0,
   personHairColourFemale: 0,
   personHead: 'off',
+  personArms: 'on',
+  personShoes: 'on',
   neon: 'off',
   neonColour: '#00bfff',
   tint: 'none',

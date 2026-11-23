@@ -69,11 +69,6 @@ class ClothesView {
   textureTotal = $derived(clothes.textures.reduce((sum, textures) => sum + textures, 0));
   wornBy = $derived(WORN_BY.find(([id]) => id === studio.settings.wornBy)?.[1] || '');
 
-  get onHead() {
-    const { slot, isProp } = clothes.category;
-    return isProp ? slot <= 2 : slot === 1 || slot === 2;
-  }
-
   get categories() {
     return CATEGORIES;
   }
