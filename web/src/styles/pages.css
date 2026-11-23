@@ -1024,7 +1024,7 @@ button.pg-tile.on {
 }
 
 .pg-sure p {
-  margin: 3px 0 0;
+  margin: 5px 0 0;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
@@ -1421,10 +1421,6 @@ button.pg-tile.on {
 }
 
 .pg-first p,
-.pg-sure p {
-  margin-top: -3px;
-}
-
 .page .banner span {
   margin-top: -2px;
 }
