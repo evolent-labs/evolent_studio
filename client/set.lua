@@ -19,11 +19,15 @@ local BAND_GAP = 3.2
 local BAND_LIGHT_RANGE = 16.0
 local BAND_LIGHT_POWER = 4.0
 local BAND_LIGHT_INSET = 1.5
-local LAYOUTS = {
-    above = { lift = 7.5, out = 0.0, upright = false },
-    sides = { lift = 4.2, out = 9.0, upright = true },
-    behind = { lift = 4.2, out = 12.0, upright = true },
-}
+local ABOVE_LIFT = 7.5
+local SIDE_LIFT = 4.0
+local SIDE_SPREAD = 1.4
+local BEHIND_OUT = 14.0
+local BEHIND_LOW = 0.9
+local BEHIND_GAP = 1.1
+local BAND_GLOW = 0.45
+local POOL_GLOW = 0.4
+local WALL_DEPTH = 2.2
 
 local textures
 local shown = {}
@@ -66,7 +70,7 @@ local function paintPool(texture, r, g, b, power)
     for y = 0, POOL_SIZE - 1 do
         for x = 0, POOL_SIZE - 1 do
             local distance = math.min(1.0, math.sqrt(((x - middle) / middle) ^ 2 + ((y - middle) / middle) ^ 2))
-            local glow = (1.0 - distance * distance) ^ 2
+            local glow = (1.0 - distance * distance) ^ 3
 
             SetRuntimeTexturePixel(texture, x, y, r, g, b, math.floor(255 * glow * power + 0.5))
         end
@@ -79,6 +83,16 @@ local function scaled(hex, power)
     local r, g, b = util.rgbOf(hex)
 
     return math.floor(r * power + 0.5), math.floor(g * power + 0.5), math.floor(b * power + 0.5)
+end
+
+local function deepened(hex)
+    local r, g, b = util.rgbOf(hex)
+
+    local function deep(value)
+        return math.floor(255 * (value / 255) ^ WALL_DEPTH + 0.5)
+    end
+
+    return deep(r), deep(g), deep(b)
 end
 
 local function loadModel(name, isCurrent)
@@ -177,7 +191,6 @@ function set.build(session, isCurrent)
 end
 
 local function bandSpots(settings, spot)
-    local layout = LAYOUTS[settings.setBandsAt] or LAYOUTS.above
     local count = settings.setBands
     local heading = math.rad(spot.h or 0.0)
     local cos, sin = math.cos(heading), math.sin(heading)
@@ -191,16 +204,11 @@ local function bandSpots(settings, spot)
         local offset = (index - (count + 1) / 2) * BAND_GAP
 
         if settings.setBandsAt == 'sides' then
-            local side = index % 2 == 1 and -1 or 1
-            local row = math.ceil(index / 2)
-            local rows = math.ceil(count / 2)
-            local along = (row - (rows + 1) / 2) * BAND_GAP * 1.6
-
-            spots[#spots + 1] = { at = world(side * layout.out, along, layout.lift), yaw = (spot.h or 0.0), upright = true }
+            spots[#spots + 1] = { at = world(offset * SIDE_SPREAD, -BEHIND_OUT, SIDE_LIFT), yaw = (spot.h or 0.0), upright = true, index = index, across = offset * SIDE_SPREAD }
         elseif settings.setBandsAt == 'behind' then
-            spots[#spots + 1] = { at = world(offset * 1.6, -layout.out, layout.lift), yaw = (spot.h or 0.0), upright = true }
+            spots[#spots + 1] = { at = world(0.0, -BEHIND_OUT, BEHIND_LOW + (index - 1) * BEHIND_GAP), yaw = (spot.h or 0.0), upright = false, index = index }
         else
-            spots[#spots + 1] = { at = world(0.0, offset, layout.lift), yaw = (spot.h or 0.0), upright = false }
+            spots[#spots + 1] = { at = world(0.0, offset, ABOVE_LIFT), yaw = (spot.h or 0.0) + 90.0, upright = false }
         end
     end
 
@@ -237,8 +245,8 @@ function set.refresh(session, isCurrent)
                 FreezeEntityPosition(object, true)
                 SetEntityCollision(object, false, false)
                 SetEntityLodDist(object, LOD_DISTANCE)
-                SetEntityRotation(object, band.upright and 90.0 or 0.0, 0.0, band.yaw + 0.0, ROTATION_ORDER, false)
-                shown.bands[#shown.bands + 1] = { object = object, at = band.at }
+                SetEntityRotation(object, 0.0, band.upright and 90.0 or 0.0, band.yaw + 0.0, ROTATION_ORDER, false)
+                shown.bands[#shown.bands + 1] = { object = object, at = band.at, index = band.index, across = band.across, upright = band.upright }
             end
         end
 
@@ -255,11 +263,11 @@ function set.refresh(session, isCurrent)
 
     if shown.paint ~= paint then
         shown.paint = paint
-        fill(own.wall, util.rgbOf(settings.setWall))
-        fill(own.band, scaled(settings.setBandColour, settings.setBandPower / 100))
+        fill(own.wall, deepened(settings.setWall))
+        fill(own.band, scaled(settings.setBandColour, settings.setBandPower / 100 * BAND_GLOW))
 
         local r, g, b = util.rgbOf(settings.setPoolColour)
-        paintPool(own.pool, r, g, b, settings.setPool / 100)
+        paintPool(own.pool, r, g, b, settings.setPool / 100 * POOL_GLOW)
     end
 end
 
@@ -286,6 +294,38 @@ local function drawPool(spot)
     tri(d, c, a, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0)
 end
 
+local function followCamera(session, spot)
+    local handle = session.camera and session.camera.handle
+
+    if not handle or not DoesCamExist(handle) then
+        return
+    end
+
+    local from = GetCamCoord(handle)
+    local away = vector3(spot.x - from.x, spot.y - from.y, 0.0)
+    local length = #away
+
+    if length < 0.01 then
+        return
+    end
+
+    away = away / length
+
+    local yaw = math.deg(math.atan(away.y, away.x)) + 90.0
+
+    for _, band in ipairs(shown.bands or {}) do
+        if band.index and DoesEntityExist(band.object) then
+            local across = band.across or 0.0
+            local lift = band.upright and SIDE_LIFT or BEHIND_LOW + (band.index - 1) * BEHIND_GAP
+            local at = vector3(spot.x + away.x * BEHIND_OUT - away.y * across, spot.y + away.y * BEHIND_OUT + away.x * across, spot.z + lift)
+
+            SetEntityCoordsNoOffset(band.object, at.x, at.y, at.z, false, false, false)
+            SetEntityRotation(band.object, 0.0, band.upright and 90.0 or 0.0, yaw, ROTATION_ORDER, false)
+            band.at = at
+        end
+    end
+end
+
 ---Draws what the set needs every frame: the light pool on the floor and the light the bands throw on the subject.
 ---@param session StudioSession
 function set.draw(session)
@@ -298,6 +338,10 @@ function set.draw(session)
 
     if settings.setBandPower <= 0 then
         return
+    end
+
+    if settings.setBandsAt ~= 'above' then
+        followCamera(session, spot)
     end
 
     local r, g, b = util.rgbOf(settings.setBandColour)

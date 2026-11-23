@@ -1498,8 +1498,8 @@
 }
 
 .thumb.setlook .band.behind {
-  top: 12%;
-  left: calc(20% + var(--at) * 0.6);
-  width: 2px;
-  height: 52%;
+  top: calc(18% + var(--at) * 0.35);
+  left: 14%;
+  width: 72%;
+  height: 2px;
 }

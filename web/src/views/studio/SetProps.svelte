@@ -6,8 +6,8 @@
   type SetLook = Pick<Settings, 'setWall' | 'setRoom' | 'setBands' | 'setBandsAt' | 'setBandColour' | 'setBandPower' | 'setPool' | 'setPoolColour'>;
 
   const LOOKS: [string, string, SetLook][] = [
-    ['dark', 'Dark showroom', { setWall: '#18181d', setRoom: 0, setBands: 2, setBandsAt: 'above', setBandColour: '#ffffff', setBandPower: 80, setPool: 45, setPoolColour: '#ffffff' }],
-    ['white', 'White studio', { setWall: '#f4f4f5', setRoom: 100, setBands: 2, setBandsAt: 'above', setBandColour: '#ffffff', setBandPower: 60, setPool: 0, setPoolColour: '#ffffff' }],
+    ['dark', 'Dark', { setWall: '#0e0e12', setRoom: 0, setBands: 2, setBandsAt: 'behind', setBandColour: '#ffffff', setBandPower: 80, setPool: 45, setPoolColour: '#ffffff' }],
+    ['white', 'White', { setWall: '#f4f4f5', setRoom: 100, setBands: 2, setBandsAt: 'above', setBandColour: '#ffffff', setBandPower: 60, setPool: 0, setPoolColour: '#ffffff' }],
     ['neon', 'Neon', { setWall: '#0c0b16', setRoom: 0, setBands: 4, setBandsAt: 'sides', setBandColour: '#ff2d95', setBandPower: 90, setPool: 35, setPoolColour: '#7c3aed' }],
     ['sunset', 'Sunset', { setWall: '#2a1912', setRoom: 30, setBands: 3, setBandsAt: 'behind', setBandColour: '#ffb36b', setBandPower: 85, setPool: 40, setPoolColour: '#ff8a3d' }],
   ];

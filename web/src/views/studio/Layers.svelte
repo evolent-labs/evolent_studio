@@ -19,7 +19,7 @@
   const SKIES = { sun: 'Sunny', soft: 'Soft', cloudy: 'Cloudy' } as const;
   const angleLabel = (angle: string) =>
     angle.replace('front34', 'Front corner').replace('rear34', 'Rear corner').replace(/^./, (first) => first.toUpperCase());
-  const bgName = $derived(real ? 'Real place' : presetOf(settings) || KINDS[settings.bg]);
+  const bgName = $derived(settings.place === 'set' ? 'Studio set' : real ? 'Real place' : presetOf(settings) || KINDS[settings.bg]);
   const angleName = $derived(studio.angle ? angleLabel(studio.angle) : `${Math.round(settings.rot)}° around`);
   const frameName = $derived(shapeName(settings.frame, studio.word));
   const fileName = (src: string) =>
