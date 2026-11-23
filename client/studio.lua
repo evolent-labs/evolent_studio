@@ -714,6 +714,8 @@ AddEventHandler('onResourceStop', function(name)
         return
     end
 
+    set.remove()
+
     if state.session then
         close(true)
     elseif isPedFrozen then

@@ -27,9 +27,8 @@ local GAME_WEATHER = {
     rain = 'RAIN',
 }
 local SET_WEATHER = 'EXTRASUNNY'
+local SET_RIG_SHARE = 0.35
 local SET_NIGHT_HOUR = 0
-local SET_DIM_HOUR = 8
-local SET_NOON_HOUR = 13
 local STUDIO_WEATHER = { sun = 'EXTRASUNNY', soft = 'OVERCAST', cloudy = 'CLOUDS' }
 local FILTER_MODIFIER = {
     vivid = 'rply_saturation',
@@ -187,7 +186,7 @@ end
 
 local function clockHour(settings)
     if settings.place == 'set' then
-        return settings.setRoom <= 0 and SET_NIGHT_HOUR or math.floor(SET_DIM_HOUR + (SET_NOON_HOUR - SET_DIM_HOUR) * settings.setRoom / 100 + 0.5)
+        return SET_NIGHT_HOUR
     end
 
     if studioSettings.isOnLocation(settings) then
@@ -321,11 +320,13 @@ end
 ---@param session StudioSession
 ---@return number
 function look.rigStrength(session)
-    if session.car.kind == 'vehicle' then
-        return session.settings.rig
+    local strength = session.car.kind == 'vehicle' and session.settings.rig or session.settings.itemRig
+
+    if session.settings.place == 'set' then
+        return strength * SET_RIG_SHARE
     end
 
-    return session.settings.itemRig
+    return strength
 end
 
 ---Draws the white studio lights around the subject: a key and a fill beside the camera, a rim behind and one above.

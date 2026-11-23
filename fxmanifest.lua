@@ -19,8 +19,6 @@ server_scripts {
     'server/discord.js',
 }
 
-data_file 'DLC_ITYP_REQUEST' 'stream/evs_studio_parts.ytyp'
-
 ui_page 'web/build/index.html'
 
 files {

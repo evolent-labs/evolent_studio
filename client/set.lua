@@ -28,6 +28,15 @@ local BEHIND_GAP = 1.1
 local BAND_GLOW = 0.45
 local POOL_GLOW = 0.4
 local WALL_DEPTH = 2.2
+local ROOM_LIGHT_POWER = 8.0
+local ROOM_LIGHT_RANGE = 75.0
+local ROOM_LIGHTS = {
+    { 0.0, 0.0, 24.0 },
+    { 26.0, 0.0, 14.0 },
+    { -26.0, 0.0, 14.0 },
+    { 0.0, 26.0, 14.0 },
+    { 0.0, -26.0, 14.0 },
+}
 
 local textures
 local shown = {}
@@ -336,6 +345,14 @@ function set.draw(session)
         drawPool(spot)
     end
 
+    if settings.setRoom > 0 then
+        local power = ROOM_LIGHT_POWER * settings.setRoom / 100
+
+        for _, light in ipairs(ROOM_LIGHTS) do
+            DrawLightWithRange(spot.x + light[1], spot.y + light[2], spot.z + light[3], 255, 255, 255, ROOM_LIGHT_RANGE, power)
+        end
+    end
+
     if settings.setBandPower <= 0 then
         return
     end
@@ -372,6 +389,17 @@ function set.remove()
     end
 
     shown = {}
+end
+
+---Deletes set pieces an earlier start of the resource left in the world.
+function set.sweep()
+    local models = { [joaat(SET_MODEL)] = true, [joaat(BAND_MODEL)] = true }
+
+    for _, object in ipairs(GetGamePool('CObject')) do
+        if models[GetEntityModel(object)] and not NetworkGetEntityIsNetworked(object) then
+            DeleteEntity(object)
+        end
+    end
 end
 
 ---Whether the set is standing.

@@ -23,6 +23,7 @@ local GROUND_RAY_LENGTH = 500.0
 local WHOLE_SCREEN = { 0.0, 0.0, 1.0, 1.0 }
 local GLIDING = { 'height', 'fov', 'distance', 'shiftX', 'shiftY', 'steer' }
 local UP = vector3(0.0, 0.0, 1.0)
+local SET_CLOSER = 0.72
 local PRESET_KEYS = { 'rot', 'height', 'fov', 'distance' }
 
 local function dot(a, b)
@@ -208,6 +209,10 @@ function camera.frame(session, smoothing)
     local halfFov = math.rad(fov / 2)
     local isOnLocation = studioSettings.isOnLocation(session.settings)
     local closeness = isOnLocation and view.distance or math.max(MIN_STUDIO_DISTANCE, view.distance)
+
+    if session.settings.place == 'set' then
+        closeness *= SET_CLOSER
+    end
     local distance = #(high - low) / 2 / math.sin(halfFov) * FIT_MARGIN * closeness / 100 * view.panelScale
 
     local yaw, pitch = math.rad(view.rot), math.rad(view.height)

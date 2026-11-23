@@ -20,7 +20,7 @@ Vanilla image packs leave out addon cars, show every car in one colour and come 
 ## Features
 
 - A studio menu with live preview: camera angles, light, backgrounds, shadows, reflections, texts and logos.
-- Photos in an empty studio with the background cut out, or in a real place on the map.
+- Photos in an empty studio with the background cut out, in a lit studio set with light bands, or in a real place on the map.
 - A queue that photographs every vehicle on the server in one go.
 - Saved styles, so every photo for a garage, dealership or Discord looks the same.
 - Exports for other resources, and uploads to Fivemanage, Discord or the server folder.
@@ -94,6 +94,17 @@ The camera of a clothing category can be kept in the Studio tab. It is used for 
 - [ox_lib](https://github.com/overextended/ox_lib)
 - [oxmysql](https://github.com/overextended/oxmysql)
 - [screencapture](https://github.com/itschip/screencapture) or [screenshot-basic](https://github.com/citizenfx/screenshot-basic)
+
+## Studio set
+
+The studio set models live in their own resource, `evolent_studio_set`, which ships inside this folder. Move it next to `evolent_studio` and start it first:
+
+```cfg
+ensure evolent_studio_set
+ensure evolent_studio
+```
+
+Restart `evolent_studio` as often as you like, but only restart `evolent_studio_set` together with the server.
 
 ## Download
 
