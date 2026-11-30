@@ -38,7 +38,6 @@ studioSettings.WORN_BY = setOf({ 'person', 'item' })
 studioSettings.EXPRESSIONS = setOf({ 'neutral', 'happy', 'angry', 'serious', 'pained' })
 
 local clamp = util.clamp
-local FORM_NAME_LENGTH = 24
 local HAIR_MOST = 255
 local HAIR_COLOUR_MOST = 63
 
@@ -68,14 +67,6 @@ local function oneOf(value, allowed, fallback)
     end
 
     return fallback
-end
-
-local function formName(value)
-    if type(value) == 'string' and #value <= FORM_NAME_LENGTH and value:match('^%a+$') then
-        return value
-    end
-
-    return 'auto'
 end
 
 local function toggle(value, on, off)
@@ -216,9 +207,6 @@ function studioSettings.sanitize(input, fallback)
         rig = clamp(input.rig, 0, 100, 50),
         itemRig = clamp(input.itemRig, 0, 100, 60),
         wornBy = oneOf(input.wornBy, studioSettings.WORN_BY, 'person'),
-        mannequinColour = util.hexColour(input.mannequinColour, '#e4e4e7'),
-        mannequinFormMale = formName(input.mannequinFormMale),
-        mannequinFormFemale = formName(input.mannequinFormFemale),
         expression = oneOf(input.expression, studioSettings.EXPRESSIONS, 'neutral'),
         personSkinMale = oneOf(input.personSkinMale, studioSettings.SKINS, skinIds[1] or 'light'),
         personSkinFemale = oneOf(input.personSkinFemale, studioSettings.SKINS, skinIds[1] or 'light'),

@@ -1,8 +1,7 @@
 import type { OpenMessage } from './protocol';
-import type { Block, Mannequin, PersonChoices, Tab } from './types';
+import type { Block, PersonChoices, Tab } from './types';
 
 const NO_PERSON: PersonChoices = { skins: [], hairColours: [], faces: { male: 0, female: 0 } };
-const NO_MANNEQUIN: Mannequin = { status: 'missing', forms: [], usual: {}, components: {}, props: {} };
 
 class Session {
   open = $state(false);
@@ -10,7 +9,6 @@ class Session {
   ace = $state('');
   accent = $state('#C3FF00');
   limitKb = $state(64);
-  mannequin = $state.raw<Mannequin>(NO_MANNEQUIN);
   expressions = $state.raw<string[]>([]);
   person = $state.raw<PersonChoices>(NO_PERSON);
   tab = $state<Tab>('vehicles');
@@ -22,7 +20,6 @@ class Session {
     this.ace = message.ace || '';
     this.accent = message.accent || '#C3FF00';
     this.limitKb = message.limitKb || 64;
-    this.setMannequin(message.mannequin);
     this.expressions = Array.isArray(message.expressions) ? message.expressions : [];
     this.person = {
       skins: Array.isArray(message.person?.skins) ? message.person.skins : [],
@@ -30,10 +27,6 @@ class Session {
       faces: { ...NO_PERSON.faces, ...message.person?.faces },
     };
     this.closed = false;
-  }
-
-  setMannequin(mannequin?: Partial<Mannequin>) {
-    this.mannequin = mannequin?.status === 'ready' ? { ...NO_MANNEQUIN, ...mannequin } : { ...NO_MANNEQUIN, status: mannequin?.status || 'missing' };
   }
 
   setClosed(closed: boolean) {

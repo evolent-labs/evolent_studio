@@ -131,9 +131,6 @@ const HANDLERS: { [Type in NuiMessage['type']]: (message: MessageOf<Type>) => vo
   cameras(message) {
     studio.cameras = message.cameras && typeof message.cameras === 'object' ? message.cameras : {};
   },
-  mannequin(message) {
-    session.setMannequin(message);
-  },
   nocar(message) {
     studio.carError = `${message.model}: ${message.error || 'could not be shown'}`;
   },

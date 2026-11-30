@@ -2,7 +2,6 @@ local camera = require 'client.camera'
 local car = require 'client.car'
 local config = require 'config'
 local look = require 'client.look'
-local mannequin = require 'client.mannequin'
 local net = require 'shared.net'
 local nui = require 'client.nui'
 local outfit = require 'client.outfit'
@@ -27,8 +26,6 @@ local PANEL_OFFSET = { x = 0.288, y = 0.0, scale = 1.7 }
 local SHOOTING_LOD_SCALE = 1.0
 local WORN_KEYS = {
     'wornBy',
-    'mannequinFormMale',
-    'mannequinFormFemale',
     'expression',
     'personSkinMale',
     'personSkinFemale',
@@ -92,7 +89,6 @@ local function newSession(data, ped)
             isCutFromBare = false,
             isSunless = false,
             coversPreview = false,
-            bareHidesForms = false,
             hidesRealHead = false,
             grounded = true,
             spawnCount = 0,
@@ -463,7 +459,6 @@ net.on('open', function(data)
         places = session.places,
         styles = data.styles,
         cameras = session.cameras,
-        mannequin = mannequin.view(),
         expressions = config.Clothes.ExpressionOrder,
         person = outfit.personView(),
         images = data.images,
@@ -503,7 +498,6 @@ local function close(isResourceStopping)
 
     car.remove(session)
     set.remove()
-    mannequin.clearPaint()
     nui.holdStill(false)
     SetPedPopulationBudget(USUAL_POPULATION)
     SetVehiclePopulationBudget(USUAL_POPULATION)
@@ -596,8 +590,6 @@ nui.onStudioAction('settings', function(session, data)
 
     if util.changed(WORN_KEYS, before, settings) and session.car.kind == 'clothing' then
         subject.refresh(session)
-    elseif settings.mannequinColour ~= before.mannequinColour and session.car.attached then
-        mannequin.paint(settings.mannequinColour)
     end
 end)
 

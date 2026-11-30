@@ -1,6 +1,5 @@
 local car = require 'client.car'
 local config = require 'config'
-local mannequin = require 'client.mannequin'
 local nui = require 'client.nui'
 local state = require 'client.state'
 local subjects = require 'shared.subjects'
@@ -27,9 +26,7 @@ local ARMS = 3
 local SHOES = 6
 local COVER_SEGMENTS = 12
 local COVER_RINGS = 6
-local ROTATION_ORDER = 2
 local UNSEEN = 0
-local LEVEL_SEGMENTS = 20
 local PED_TYPE = { male = 4, female = 5 }
 local MAKE_HEAD_INVISIBLE = 166
 local HEAD_ROOM = 0.1
@@ -375,10 +372,9 @@ end
 ---@param category table
 ---@param piece ClothingPiece
 ---@param wornBy string
----@param form? table
----@param variant? string
+---@param person? table
 ---@return boolean coversHead
-local function dress(ped, look, category, piece, wornBy, form, variant, person)
+local function dress(ped, look, category, piece, wornBy, person)
     SetPedDefaultComponentVariation(ped)
     blendFace(ped, look, piece.gender, person)
 
@@ -398,10 +394,6 @@ local function dress(ped, look, category, piece, wornBy, form, variant, person)
     Wait(0)
     Wait(0)
 
-    if form then
-        return mannequin.leavesHead(form, variant)
-    end
-
     if wornBy == 'item' then
         return category.bare ~= true
     end
@@ -409,15 +401,6 @@ local function dress(ped, look, category, piece, wornBy, form, variant, person)
     return category.hideHead == true
 end
 
-local function coversOf(look, category, wornBy, form, variant)
-    if form then
-        return mannequin.coversOf(form, look, variant)
-    end
-
-    if wornBy == 'person' then
-        return config.Clothes.Covers[category.covers]
-    end
-end
 
 local function holdPose(ped, pose)
     if type(pose) ~= 'table' or type(pose.dict) ~= 'string' or type(pose.clip) ~= 'string' then
@@ -549,7 +532,7 @@ function outfit.spawn(session, name)
         return nil, 'Model did not load'
     end
 
-    local wornBy = mannequin.wornBy(session)
+    local wornBy = session.settings.wornBy
     local problem = whyNotWearable(ped, piece)
 
     if problem then
@@ -559,20 +542,15 @@ function outfit.spawn(session, name)
 
     local look = lookOf(piece.gender)
     local centre = session.scene.studioCentre
-    local form, variant
 
     SetEntityCoordsNoOffset(ped, centre.x, centre.y, centre.z - GetModelDimensions(hash).z, false, false, false)
 
-    if wornBy == 'mannequin' then
-        form = select(2, mannequin.formFor(session, category, piece))
-        variant = mannequin.variantOf(look, piece)
-    end
-
     local person = wornBy == 'person' and personOf(session, piece.gender) or nil
     local showsHead = person ~= nil and session.settings.personHead == 'on' and category.on ~= 'head'
-    local coversHead = dress(ped, look, category, piece, wornBy, form, variant, person) and not showsHead
+    local coversHead = dress(ped, look, category, piece, wornBy, person) and not showsHead
+    local isCutFromBare = category.bare == true and wornBy == 'item'
 
-    if not form and category.bare == true and wornBy == 'item' then
+    if isCutFromBare then
         SetFacialIdleAnimOverride(ped, STILL_FACE_CLIP, nil)
     elseif wornBy == 'person' then
         SetFacialIdleAnimOverride(ped, config.Clothes.Expressions[session.settings.expression] or FACE_CLIP, nil)
@@ -597,37 +575,8 @@ function outfit.spawn(session, name)
         return nil, 'The bones of this region are not in config.lua'
     end
 
-    local parts
-    local headAlone = form and category.bare == true and mannequin.headAlone(form) or nil
-    local alone, bareHidesForms
-
-    if form then
-        parts, problem = mannequin.attach(ped, piece.gender, mannequin.partsOf(form, category, variant), false)
-
-        if not parts then
-            DeleteEntity(ped)
-            return nil, problem
-        end
-
-        mannequin.paint(session.settings.mannequinColour)
-
-        if headAlone then
-            alone = { headAlone }
-        elseif form.covers and #parts > 0 then
-            bareHidesForms = true
-        end
-    end
-
-    if not isCurrent() then
-        mannequin.remove(parts)
-        DeleteEntity(ped)
-        return nil, state.isStale(session) and 'The menu was closed' or 'Another subject was picked meanwhile'
-    end
-
     local isHeadPiece = category.on == 'head'
-    local hidesRealHead = not isHeadPiece and not showsHead and (form ~= nil and #parts > 0 or wornBy == 'item' or category.hideHead == true)
-    local reachesFloor = category.region == 'feet' or category.region == 'legs'
-    local grounded = form == config.Clothes.Mannequin.Forms.full and reachesFloor
+    local hidesRealHead = not isHeadPiece and not showsHead and (wornBy == 'item' or category.hideHead == true)
 
     car.swap(session, ped, {
         kind = 'clothing',
@@ -638,20 +587,15 @@ function outfit.spawn(session, name)
         turn = tonumber(region.turn) or 0.0,
         hidesHead = coversHead,
         crop = category.crop == true and wornBy ~= 'item',
-        covers = coversOf(look, category, wornBy, form, variant),
+        covers = wornBy == 'person' and config.Clothes.Covers[category.covers] or nil,
         piece = piece,
-        attached = parts,
-        isCutFromBare = alone ~= nil or bareHidesForms == true or category.bare == true and wornBy == 'item',
-        bareHidesForms = bareHidesForms == true,
+        isCutFromBare = isCutFromBare,
         hidesRealHead = hidesRealHead,
-        grounded = grounded,
-        isSunless = isHeadPiece and (alone ~= nil or category.bare == true and wornBy == 'item'),
-        coversPreview = wornBy == 'item' and category.bare == true and not isHeadPiece,
-        formAlone = alone,
+        isSunless = isHeadPiece and isCutFromBare,
+        coversPreview = isCutFromBare and not isHeadPiece,
         camera = presetOf(session, piece),
     })
     ResetEntityAlpha(ped)
-    mannequin.reveal(parts)
     nui.send('subject', { kind = 'clothing', name = name })
 
     return ped
@@ -679,57 +623,7 @@ function outfit.personView()
     }
 end
 
----Shows the head form on its own for the shots a head piece is laid over: the ped and the forms on it are not
----drawn, and the form of config.lua stands free at exactly the place it has on the bone. Puts everything back after.
----@param session StudioSession
----@param isAlone boolean
----@return boolean ok
-function outfit.showFormAlone(session, isAlone)
-    local carState = session.car
-    local ped = carState.entity
-
-    mannequin.remove(carState.alone)
-    carState.alone = nil
-
-    if not ped or not DoesEntityExist(ped) then
-        return false
-    end
-
-    if isAlone then
-        local piece = carState.piece
-        local forms = piece and carState.formAlone and mannequin.attach(ped, piece.gender, carState.formAlone)
-
-        if not forms then
-            return false
-        end
-
-        Wait(0)
-
-        for _, form in ipairs(forms) do
-            local at, turn = GetEntityCoords(form), GetEntityRotation(form, ROTATION_ORDER)
-
-            DetachEntity(form, false, false)
-            FreezeEntityPosition(form, true)
-            SetEntityCoordsNoOffset(form, at.x, at.y, at.z, false, false, false)
-            SetEntityRotation(form, turn.x, turn.y, turn.z, ROTATION_ORDER, false)
-        end
-
-        carState.alone = forms
-    end
-
-    SetEntityVisible(ped, not isAlone, false)
-
-    for _, form in ipairs(carState.attached or {}) do
-        if DoesEntityExist(form) then
-            SetEntityVisible(form, not isAlone, false)
-        end
-    end
-
-    return true
-end
-
----Puts the piece of the studio on the person or takes it off, for the shot that tells the piece from the head. Forms
----that end below the real head are hidden with the piece, so only the head is left in that shot.
+---Puts the piece of the studio on the person or takes it off, for the shot that tells the piece from the head.
 ---@param session StudioSession
 ---@param isShown boolean
 function outfit.showPiece(session, isShown)
@@ -737,14 +631,6 @@ function outfit.showPiece(session, isShown)
 
     if not piece or not ped or not DoesEntityExist(ped) then
         return
-    end
-
-    if session.car.bareHidesForms then
-        for _, form in ipairs(session.car.attached or {}) do
-            if DoesEntityExist(form) then
-                SetEntityVisible(form, isShown, false)
-            end
-        end
     end
 
     if isShown then
@@ -785,46 +671,7 @@ local function coverTriangles()
     return coverShape
 end
 
-local function drawLevelCover(shape, ped, heading, colour)
-    local middle = shape.Middle
-    local at = middle and GetOffsetFromEntityInWorldCoords(ped, middle[1], middle[2], 0.0) or GetPedBoneCoords(ped, BONES.SKEL_Head, 0.0, 0.0, 0.0)
-    local base = GetEntityCoords(ped).z
-    local cos, sin = math.cos(heading), math.sin(heading)
-    local forward = tonumber(shape.Forward) or 0.0
-    local x, y = at.x - sin * forward, at.y + cos * forward
-    local bottom, top = base + shape.Bottom, base + shape.Top
-    local halfWidth, halfDepth = shape.Width / 2, shape.Depth / 2
-    local r, g, b = colour[1], colour[2], colour[3]
-
-    local function rim(segment)
-        local turn = 2 * math.pi * segment / LEVEL_SEGMENTS
-        local across, along = math.cos(turn) * halfWidth, math.sin(turn) * halfDepth
-
-        return x + across * cos - along * sin, y + across * sin + along * cos
-    end
-
-    local function face(ax, ay, az, bx, by, bz, cx, cy, cz)
-        DrawPoly(ax, ay, az, bx, by, bz, cx, cy, cz, r, g, b, 255)
-        DrawPoly(cx, cy, cz, bx, by, bz, ax, ay, az, r, g, b, 255)
-    end
-
-    for segment = 0, LEVEL_SEGMENTS - 1 do
-        local ax, ay = rim(segment)
-        local bx, by = rim(segment + 1)
-
-        face(ax, ay, bottom, bx, by, bottom, bx, by, top)
-        face(ax, ay, bottom, bx, by, top, ax, ay, top)
-        face(x, y, bottom, ax, ay, bottom, bx, by, bottom)
-        face(x, y, top, ax, ay, top, bx, by, top)
-    end
-end
-
 local function drawCover(shape, ped, heading, colour)
-    if shape.Bottom then
-        drawLevelCover(shape, ped, heading, colour)
-        return
-    end
-
     local at = GetPedBoneCoords(ped, BONES[shape.Bone] or BONES.SKEL_Head, 0.0, 0.0, 0.0)
     local cos, sin = math.cos(heading), math.sin(heading)
     local forward = tonumber(shape.Forward) or 0.0
@@ -849,7 +696,7 @@ local function drawCover(shape, ped, heading, colour)
 end
 
 ---Keeps the real head of the person undrawn for a piece that is not on the head and is shown without the head, so no
----face shows through a form and no neck skin shows above a collar or a form. The game forgets the flag every frame.
+---neck skin shows above a collar. The game forgets the flag every frame.
 ---@param session StudioSession
 function outfit.hideRealHead(session)
     local carState = session.car
@@ -860,9 +707,8 @@ function outfit.hideRealHead(session)
     end
 end
 
----Draws covers in the backdrop colour: rounded ones over the head and the neck, so the cut out picture has no head,
----or only the live view when the photo itself tells the piece from the head with a shot without the piece,
----and level ones where a mannequin form ends in a flat cap below the real head.
+---Draws covers in the backdrop colour over the head and the neck, so the cut out picture has no head, or only the live
+---view when the photo itself tells the piece from the head with a shot without the piece.
 ---@param session StudioSession
 ---@param colour integer[]
 function outfit.coverHead(session, colour)
@@ -873,7 +719,7 @@ function outfit.coverHead(session, colour)
         return
     end
 
-    if carState.alone or session.isShooting and carState.isCutFromBare then
+    if session.isShooting and carState.isCutFromBare then
         return
     end
 
