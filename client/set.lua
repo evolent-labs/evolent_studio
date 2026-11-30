@@ -155,7 +155,9 @@ local function makeFloor(spot, isCurrent)
 
         if hash then
             local low, high = GetModelDimensions(hash)
-            local floor = place(hash, spot.x - (low.x + high.x) / 2.0, spot.y - (low.y + high.y) / 2.0, spot.z - high.z, true)
+            local x = spot.x - (low.x + high.x) / 2.0
+            local y = spot.y - (low.y + high.y) / 2.0
+            local floor = place(hash, x, y, spot.z - high.z, true)
 
             if floor then
                 SetEntityVisible(floor, false, false)
@@ -257,7 +259,13 @@ function set.refresh(session, isCurrent)
         return
     end
 
-    local paint = ('%s:%s:%d:%s:%d'):format(settings.setWall, settings.setBandColour, settings.setBandPower, settings.setPoolColour, settings.setPool)
+    local paint = ('%s:%s:%d:%s:%d'):format(
+        settings.setWall,
+        settings.setBandColour,
+        settings.setBandPower,
+        settings.setPoolColour,
+        settings.setPool
+    )
 
     if shown.paint ~= paint then
         shown.paint = paint

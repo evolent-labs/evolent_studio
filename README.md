@@ -95,17 +95,6 @@ The camera of a clothing category can be kept in the Studio tab. It is used for 
 - [oxmysql](https://github.com/overextended/oxmysql)
 - [screencapture](https://github.com/itschip/screencapture) or [screenshot-basic](https://github.com/citizenfx/screenshot-basic)
 
-## Studio set
-
-The studio set models live in their own resource, `evolent_studio_set`, which ships inside this folder. Move it next to `evolent_studio` and start it first:
-
-```cfg
-ensure evolent_studio_set
-ensure evolent_studio
-```
-
-Restart `evolent_studio` as often as you like, but only restart `evolent_studio_set` together with the server.
-
 ## Download
 
 Get the latest version from [Releases](https://github.com/evolent-labs/evolent_studio/releases/latest). The release includes the built menu. A clone of the repository does not.
