@@ -22,6 +22,7 @@ Vanilla image packs leave out addon cars, show every car in one colour and come 
 - A studio menu with live preview: camera angles, light, backgrounds, shadows, reflections, texts and logos.
 - Photos in an empty studio with the background cut out, in a lit studio set with light bands, or in a real place on the map.
 - A queue that photographs every vehicle on the server in one go.
+- Cut-out pictures and icons of props and clothes, worn by a person or shown on their own.
 - Saved styles, so every photo for a garage, dealership or Discord looks the same.
 - Exports for other resources, and uploads to Fivemanage, Discord or the server folder.
 
@@ -40,53 +41,7 @@ Vanilla image packs leave out addon cars, show every car in one colour and come 
 
 ## Props and clothes
 
-The studio also photographs props and clothes. Each one gets a single cut out picture with the same look as the vehicles: background, shadow, texts, logos, colour and size. There is no paint to change, so a picture is taken on a black and on a white backdrop and cut out from the two.
-
-- **Props** are any object model, game props or your own. List them in `config.lua` under `Props`, or add one by its model name on the Props page.
-- **Clothes** are worn by the freemode ped of each gender in a plain base outfit. Pick a gender and a category on the Clothes page, the drawables are read in game. Photograph a range, with or without every texture.
-- **Worn by** in the Clothes layer of the Studio chooses who is in the picture. **Person** is the freemode ped, shown as the part of the body the piece belongs to: a top on the torso and arms, trousers on the legs, a hat on the head. **Item only** hides the body, so the picture shows the piece alone; hats, glasses, masks and hair are told from the head by one more shot without the piece. A piece keeps its name whoever wears it, so taking it again replaces the picture.
-
-### Icons and light
-
-- **Icon** in the Photo layer makes the square picture that inventories and clothing menus use. The prop or the piece sits in the middle with the same room on every side, the background is see-through and the picture is saved without loss, 512 or 1024 pixels wide.
-- **Studio lights** in the Light layer put soft white lights around the subject, sized to it. Vehicles have their own strength, apart from props and clothes: their lights grow with the size of the car, fill the grille, the cabin and the wheel arches and put a small sheen on the paint. Strength 0 turns them off.
-- **Sharpness** and **Smooth edges** in the Photo layer keep small pictures crisp and their outline clean. Every kind starts with some sharpness, vehicles with a little less.
-
-Glass stays see-through and no colour of a prop or a piece is lost, because the picture is cut out from two backdrops and not from one key colour.
-
-Pictures are saved in the `evolent_studio_images` table. Props are named by their model, clothes by gender, category, drawable and texture:
-
-| Name | What it is |
-| --- | --- |
-| `prop_bench_01a` | A prop |
-| `male_11_15_0` | Male, component 11 (tops), drawable 15, texture 0 |
-| `female_prop_0_3_0` | Female, prop 0 (hats), drawable 3, texture 0 |
-
-Components: masks 1, hair 2, arms 3, legs 4, bags 5, shoes 6, accessories 7, undershirts 8, body armour 9, decals 10, tops 11. Props: hats 0, glasses 1, ears 2, watches 6, bracelets 7.
-
-The Server folder upload saves them to `photos/props/<model>.<ext>` and `photos/clothing/<name>.<ext>`.
-
-### Exports
-
-```lua
-exports.evolent_studio:GetImageUrl('prop', 'prop_bench_01a')
-exports.evolent_studio:HasImage('clothing', 'male_11_15_0')
-exports.evolent_studio:GetImageVersion('clothing', 'male_11_15_0')
-```
-
-These are server exports. On the client, `exports.evolent_studio:GetImage(kind, name, cb)` gives the picture as a data URL, or nil when there is none.
-
-### Config
-
-- `Props`: prop models that always show on the Props page.
-- `OwnWorld`: while the studio is open the player is moved into a routing bucket of their own, where the game makes no peds or traffic, so nobody walks into a photo. Set it to `false` if another resource of yours manages routing buckets and must not be overruled.
-- `Clothes.Male` and `Clothes.Female`: the ped model, the face, the pose and the base outfit. `Base` lists the drawable of each component that the ped wears under the piece, the usual "nothing worn" values: arms 15, undershirt 15 (male) or 14 (female), tops 15, legs 21 (male) or 15 (female), shoes 34 (male) or 35 (female). Change them when your clothing packs use other numbers. `Fitted` lists the arms that go under a base game top; add-on tops bring their own from the game data.
-- `Clothes.Expressions`: the still face of a person in a photo, by the name the page offers (`ExpressionOrder`), each a facial pose clip of the game. Item only always uses the resting face.
-- `Clothes.Regions`: the part of the body the camera frames, from the bones listed, with `pad` metres around them, `above` and `below` for extra room, `shift` to move the frame off the bones (right, forward, up) and `turn` to look from the side or the back.
-- `Clothes.Components` and `Clothes.PedProps`: the region of each category, `keep` to show only those components and the head, `hideHead` to cover the head in the backdrop colour, `bare` for pieces on the head that Item only cuts out with a shot without the piece, `crop` to cut the picture to the region, `covers` for a set of `Clothes.Covers` that hides what stands behind the piece on a person, `on` for the body part the piece is worn on (`head` pieces are framed without hiding the head) and `pose` for a pose from `Clothes.Poses`.
-- `Clothes.HeadCover` and `Clothes.Covers`: rounded covers drawn in the backdrop colour, each with its size and its place from a bone in metres (the head bone unless `Bone` names another). `HeadCover` hides the head and the neck, `Covers` holds the sets a category can ask for, such as the torso behind a watch.
-
-The camera of a clothing category can be kept in the Studio tab. It is used for that category of both genders until the other gender gets its own.
+The studio also makes cut-out pictures and icons of props and clothes, with the same look as the vehicle photos. A freemode ped wears each piece, or the piece is shown on its own. See [Props and Clothes](https://docs.evolent.dev/studio/Props) in the documentation for the pages, the naming, the exports and the clothing config.
 
 ## Requirements
 
