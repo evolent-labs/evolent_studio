@@ -6,7 +6,7 @@ A photo studio for FiveM. Admins take cut-out pictures of vehicles in game, and 
 
 Admins photograph each vehicle model once, and the photo shows every owner's own paint. Each car looks like the one the player owns, without a picture for every colour. Players never send pictures, so they cannot fake them, and every photo is the same quality.
 
-![The studio editor](.github/assets/studio.webp)
+![One photo, repainted in every owner's colours](.github/assets/paint.gif)
 
 ## What it's for
 
@@ -26,14 +26,22 @@ Vanilla image packs leave out addon cars, show every car in one colour and come 
 - Saved styles, so every photo for a garage, dealership or Discord looks the same.
 - Exports for other resources, and uploads to Fivemanage, Discord or the server folder.
 
+![The studio editor on the studio set](.github/assets/studio.webp)
+
 <table>
   <tr>
-    <td width="33%"><img src=".github/assets/vehicles.webp" alt="Vehicle list"></td>
-    <td width="33%"><img src=".github/assets/gallery.webp" alt="Gallery"></td>
-    <td width="33%"><img src=".github/assets/queue.webp" alt="Queue"></td>
+    <td width="50%"><img src=".github/assets/vehicles.webp" alt="Vehicle list"></td>
+    <td width="50%"><img src=".github/assets/clothes.webp" alt="Clothing categories"></td>
   </tr>
   <tr>
     <td align="center">Every vehicle on the server</td>
+    <td align="center">Clothes by category, for each gender</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/assets/gallery.webp" alt="Gallery"></td>
+    <td width="50%"><img src=".github/assets/queue.webp" alt="Queue"></td>
+  </tr>
+  <tr>
     <td align="center">The gallery, repainted live</td>
     <td align="center">The queue at work</td>
   </tr>
